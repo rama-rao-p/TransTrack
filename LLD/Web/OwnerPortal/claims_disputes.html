@@ -1,0 +1,282 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Claims &amp; Disputes — HaulSetu Owner</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#146C2E',
+        'on-success': '#FFFFFF',
+        'success-container': '#D3F3D9',
+        'on-success-container': '#074219',
+        'warning': '#8A5300',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFE8C2',
+        'on-warning-container': '#573200',
+        'light-primary': '#001F34',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#12354E',
+        'light-on-primary-container': '#7E9EBB',
+        'light-secondary': '#42636B',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#C5E9F2',
+        'light-on-secondary-container': '#486A72',
+        'light-tertiary': '#2D1900',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#482D04',
+        'light-on-tertiary-container': '#BC9462',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FAF9FB',
+        'light-on-background': '#1A1C1E',
+        'light-surface': '#FAF9FB',
+        'light-surface-dim': '#DADADC',
+        'light-surface-bright': '#FAF9FB',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F4F3F5',
+        'light-surface-container': '#EEEDF0',
+        'light-surface-container-high': '#E8E8EA',
+        'light-surface-container-highest': '#E3E2E4',
+        'light-on-surface': '#1A1C1E',
+        'light-surface-variant': '#DFE3EA',
+        'light-on-surface-variant': '#42474D',
+        'light-outline': '#73777E',
+        'light-outline-variant': '#C2C7CD',
+        'light-inverse-surface': '#2F3032',
+        'light-inverse-on-surface': '#F1F0F3',
+        'light-inverse-primary': '#AACAE9',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#AACAE9',
+        'dark-on-primary': '#0F334C',
+        'dark-primary-container': '#12354E',
+        'dark-on-primary-container': '#7E9EBB',
+        'dark-secondary': '#A9CCD5',
+        'dark-on-secondary': '#11353C',
+        'dark-secondary-container': '#2A4C53',
+        'dark-on-secondary-container': '#98BBC4',
+        'dark-tertiary': '#EBBF89',
+        'dark-on-tertiary': '#452B02',
+        'dark-tertiary-container': '#482D04',
+        'dark-on-tertiary-container': '#BC9462',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#121315',
+        'dark-on-background': '#E3E2E4',
+        'dark-surface': '#121315',
+        'dark-surface-dim': '#121315',
+        'dark-surface-bright': '#38393B',
+        'dark-surface-container-lowest': '#0D0E10',
+        'dark-surface-container-low': '#1A1C1E',
+        'dark-surface-container': '#1E2022',
+        'dark-surface-container-high': '#292A2C',
+        'dark-surface-container-highest': '#333537',
+        'dark-on-surface': '#E3E2E4',
+        'dark-surface-variant': '#42474D',
+        'dark-on-surface-variant': '#C2C7CD',
+        'dark-outline': '#8C9197',
+        'dark-outline-variant': '#42474D',
+        'dark-inverse-surface': '#E3E2E4',
+        'dark-inverse-on-surface': '#2F3032',
+        'dark-inverse-primary': '#42617C',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Hubot Sans"', 'sans-serif'],
+        'headline': ['"Hubot Sans"', 'sans-serif'],
+        'title': ['"Hubot Sans"', 'sans-serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '700' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Hubot+Sans:wght@500;600;700&amp;family=Lato:wght@400;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] flex bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-light-scrim/40 z-30 hidden lg:hidden" onclick="toggleSidebar(false)"></div>
+
+    <aside id="app-sidebar" aria-label="Portal navigation" class="fixed inset-y-0 left-0 z-40 w-60 min-h-[1024px] bg-light-surface-container-lowest border-r border-light-outline-variant flex flex-col justify-between transition-transform duration-surface-enter ease-surface-enter -translate-x-full lg:translate-x-0 lg:static" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-4 p-gutter-md">
+        <div class="flex items-center justify-between gap-2 px-2 py-1">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">local_shipping</span></div>
+            <div class="flex flex-col"><span class="font-headline text-title-lg text-light-on-surface">HaulSetu</span><span class="font-label text-label-sm text-light-on-surface-variant">Owner Portal</span></div>
+          </div>
+          <button type="button" class="lg:hidden p-1.5 rounded-full text-light-on-surface-variant" aria-label="Close navigation" onclick="toggleSidebar(false)"><span class="material-symbols-outlined text-[20px]">close</span></button>
+        </div>
+        <nav class="flex flex-col gap-5">
+          <div class="flex flex-col gap-1">
+            <span class="px-3 font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">Operations</span>
+            <a href="/owner" class="flex items-center gap-2.5 px-3 py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-md"><span class="material-symbols-outlined text-[18px]">dashboard</span><span>Dashboard</span></a>
+            <a href="/owner/requests" class="flex items-center justify-between gap-2.5 px-3 py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-md"><span class="flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px]">inbox</span><span>Requests</span></span><span class="inline-flex items-center justify-center min-w-6 h-6 px-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm tabular-nums">3</span></a>
+            <a href="/owner/loads" class="flex items-center gap-2.5 px-3 py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-md"><span class="material-symbols-outlined text-[18px]">inventory_2</span><span>Loads</span></a>
+            <a href="/owner/return-load/TRP-9402" class="flex items-center gap-2.5 px-3 py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-md"><span class="material-symbols-outlined text-[18px]">u_turn_left</span><span>Return Load</span></a>
+            <a href="/owner/fleet-map" class="flex items-center gap-2.5 px-3 py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-md"><span class="material-symbols-outlined text-[18px]">map</span><span>Fleet Map</span></a>
+            <a href="/owner/trips/TRP-9402" class="flex items-center gap-2.5 px-3 py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-md"><span class="material-symbols-outlined text-[18px]">route</span><span>Trips</span></a>
+          </div>
+          <div class="flex flex-col gap-1">
+            <span class="px-3 font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">Fleet &amp; Supply</span>
+            <a href="/owner/vehicles" class="flex items-center gap-2.5 px-3 py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-md"><span class="material-symbols-outlined text-[18px]">directions_bus</span><span>Vehicles</span></a>
+            <a href="/owner/drivers" class="flex items-center gap-2.5 px-3 py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-md"><span class="material-symbols-outlined text-[18px]">badge</span><span>Drivers</span></a>
+            <a href="/owner/listings" class="flex items-center gap-2.5 px-3 py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-md"><span class="material-symbols-outlined text-[18px]">post_add</span><span>Listings</span></a>
+          </div>
+          <div class="flex flex-col gap-1">
+            <span class="px-3 font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">Finance &amp; Insights</span>
+            <a href="/owner/earnings" class="flex items-center gap-2.5 px-3 py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-md"><span class="material-symbols-outlined text-[18px]">account_balance_wallet</span><span>Earnings</span></a>
+            <a href="/owner/expenses" class="flex items-center gap-2.5 px-3 py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-md"><span class="material-symbols-outlined text-[18px]">receipt_long</span><span>Expenses</span></a>
+            <a href="/owner/reports" class="flex items-center gap-2.5 px-3 py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-md"><span class="material-symbols-outlined text-[18px]">bar_chart</span><span>Reports</span></a>
+            <a href="/owner/demand" class="flex items-center gap-2.5 px-3 py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-md"><span class="material-symbols-outlined text-[18px]">local_fire_department</span><span>Demand</span></a>
+          </div>
+          <div class="flex flex-col gap-1">
+            <span class="px-3 font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">Account</span>
+            <a href="/owner/trust" class="flex items-center gap-2.5 px-3 py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-md"><span class="material-symbols-outlined text-[18px]">verified_user</span><span>Trust</span></a>
+            <a href="/owner/claims" aria-current="page" class="flex items-center gap-2.5 px-3 py-2 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md"><span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;">gavel</span><span>Claims</span></a>
+            <a href="/owner/plans" class="flex items-center gap-2.5 px-3 py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-md"><span class="material-symbols-outlined text-[18px]">workspace_premium</span><span>Plans</span></a>
+            <a href="/owner/settings" class="flex items-center gap-2.5 px-3 py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-md"><span class="material-symbols-outlined text-[18px]">settings</span><span>Settings</span></a>
+          </div>
+        </nav>
+      </div>
+      <div class="p-gutter-md border-t border-light-outline-variant">
+        <div class="rounded bg-light-surface-container-low p-3 flex items-center justify-between gap-2">
+          <div class="flex flex-col"><span class="font-label text-label-md text-light-on-surface">14 Vehicles</span><span class="font-body text-body-sm text-light-on-surface-variant">9 on trip • 3 idle</span></div>
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-success"></span>
+        </div>
+      </div>
+    </aside>
+
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-lg py-3 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <button type="button" class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-full border border-light-outline-variant" aria-label="Open navigation" onclick="toggleSidebar(true)"><span class="material-symbols-outlined text-[20px]">menu</span></button>
+          <h1 class="font-headline text-headline-md text-light-on-surface">Claims &amp; Disputes</h1>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-full bg-light-primary-container text-light-on-primary flex items-center justify-center font-label text-label-md">RK</div>
+          <div class="hidden md:flex flex-col"><span class="font-label text-label-md text-light-on-surface">Rajesh Kulkarni</span><span class="font-body text-body-sm text-light-on-surface-variant">Rajeshwari Transport</span></div>
+        </div>
+      </header>
+
+      <main class="flex-1 p-gutter-lg max-w-[1440px] w-full mx-auto flex flex-col gap-section">
+        <!-- Claims Table -->
+        <div class="overflow-x-auto rounded-lg border border-light-outline-variant bg-light-surface-container-lowest">
+          <table class="w-full min-w-[540px] text-left border-collapse">
+            <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+              <tr>
+                <th scope="col" class="px-4 py-3 font-label text-label-md text-light-on-surface-variant">Claim</th>
+                <th scope="col" class="px-4 py-3 font-label text-label-md text-light-on-surface-variant">Shipment</th>
+                <th scope="col" class="px-4 py-3 font-label text-label-md text-light-on-surface-variant">Status</th>
+                <th scope="col" class="px-4 py-3 font-label text-label-md text-light-on-surface-variant">Amount</th>
+                <th scope="col" class="px-4 py-3 font-label text-label-md text-light-on-surface-variant">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-light-outline-variant">
+              <tr>
+                <td class="px-4 py-3"><div class="flex flex-col"><span class="font-title text-title-md">Partial delivery — short 500 kg</span><span class="font-body text-body-sm text-light-on-surface-variant">2026-12-07</span></div></td>
+                <td class="px-4 py-3 font-mono text-mono-md">Shipment #102</td>
+                <td class="px-4 py-3"><span class="inline-flex items-center h-6 px-2.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">OPEN</span></td>
+                <td class="px-4 py-3 font-mono text-mono-md tabular-nums">₹25,000</td>
+                <td class="px-4 py-3">
+                  <div class="flex items-center gap-2">
+                    <button type="button" class="font-label text-label-md text-light-primary hover:underline">View</button>
+                    <button type="button" class="font-label text-label-md text-warning hover:underline">Raise Dispute</button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Raise Claim / Respond Form -->
+        <form class="max-w-2xl rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <h2 class="sm:col-span-2 font-headline text-headline-md text-light-on-surface">Raise Claim / Submit Evidence</h2>
+          <div>
+            <label class="block font-label text-label-md text-light-on-surface mb-1">Claim Type</label>
+            <select class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-md">
+              <option>Damaged</option><option>Short</option><option>Missing</option><option>Delayed</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-label text-label-md text-light-on-surface mb-1">Claim Amount (₹)</label>
+            <input type="number" placeholder="25000" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-mono text-mono-md">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block font-label text-label-md text-light-on-surface mb-1">Description</label>
+            <textarea rows="3" placeholder="Describe the issue and attach weighbridge or POD evidence..." class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-md"></textarea>
+          </div>
+          <div class="sm:col-span-2 flex justify-end">
+            <button type="button" class="rounded-full bg-light-primary text-light-on-primary px-6 py-2.5 font-label text-label-lg hover:bg-light-primary-container">Submit Claim</button>
+          </div>
+        </form>
+      </main>
+    </div>
+  </div>
+  <script>function toggleSidebar(open){document.getElementById('app-sidebar').classList.toggle('-translate-x-full',!open);document.getElementById('sidebar-backdrop').classList.toggle('hidden',!open);}</script>
+
+
+</body></html>
