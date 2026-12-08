@@ -1,0 +1,754 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Control Tower — HaulSetu Admin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#146C2E',
+        'on-success': '#FFFFFF',
+        'success-container': '#D3F3D9',
+        'on-success-container': '#074219',
+        'warning': '#8A5300',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFE8C2',
+        'on-warning-container': '#573200',
+        'light-primary': '#001F34',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#12354E',
+        'light-on-primary-container': '#7E9EBB',
+        'light-secondary': '#42636B',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#C5E9F2',
+        'light-on-secondary-container': '#486A72',
+        'light-tertiary': '#2D1900',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#482D04',
+        'light-on-tertiary-container': '#BC9462',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FAF9FB',
+        'light-on-background': '#1A1C1E',
+        'light-surface': '#FAF9FB',
+        'light-surface-dim': '#DADADC',
+        'light-surface-bright': '#FAF9FB',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F4F3F5',
+        'light-surface-container': '#EEEDF0',
+        'light-surface-container-high': '#E8E8EA',
+        'light-surface-container-highest': '#E3E2E4',
+        'light-on-surface': '#1A1C1E',
+        'light-surface-variant': '#DFE3EA',
+        'light-on-surface-variant': '#42474D',
+        'light-outline': '#73777E',
+        'light-outline-variant': '#C2C7CD',
+        'light-inverse-surface': '#2F3032',
+        'light-inverse-on-surface': '#F1F0F3',
+        'light-inverse-primary': '#AACAE9',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#AACAE9',
+        'dark-on-primary': '#0F334C',
+        'dark-primary-container': '#12354E',
+        'dark-on-primary-container': '#7E9EBB',
+        'dark-secondary': '#A9CCD5',
+        'dark-on-secondary': '#11353C',
+        'dark-secondary-container': '#2A4C53',
+        'dark-on-secondary-container': '#98BBC4',
+        'dark-tertiary': '#EBBF89',
+        'dark-on-tertiary': '#452B02',
+        'dark-tertiary-container': '#482D04',
+        'dark-on-tertiary-container': '#BC9462',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#121315',
+        'dark-on-background': '#E3E2E4',
+        'dark-surface': '#121315',
+        'dark-surface-dim': '#121315',
+        'dark-surface-bright': '#38393B',
+        'dark-surface-container-lowest': '#0D0E10',
+        'dark-surface-container-low': '#1A1C1E',
+        'dark-surface-container': '#1E2022',
+        'dark-surface-container-high': '#292A2C',
+        'dark-surface-container-highest': '#333537',
+        'dark-on-surface': '#E3E2E4',
+        'dark-surface-variant': '#42474D',
+        'dark-on-surface-variant': '#C2C7CD',
+        'dark-outline': '#8C9197',
+        'dark-outline-variant': '#42474D',
+        'dark-inverse-surface': '#E3E2E4',
+        'dark-inverse-on-surface': '#2F3032',
+        'dark-inverse-primary': '#42617C',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Hubot Sans"', 'sans-serif'],
+        'headline': ['"Hubot Sans"', 'sans-serif'],
+        'title': ['"Hubot Sans"', 'sans-serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '700' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Hubot+Sans:wght@500;600;700&amp;family=Lato:wght@400;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] flex bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Mobile Drawer Backdrop -->
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-light-scrim/40 z-30 hidden lg:hidden" onclick="toggleSidebar(false)"></div>
+
+    <!-- Persistent Sidebar Navigation -->
+    <aside id="app-sidebar" aria-label="Admin portal navigation" class="fixed inset-y-0 left-0 z-40 w-60 min-h-[1024px] bg-light-surface-container-lowest border-r border-light-outline-variant flex flex-col justify-between transition-transform duration-surface-enter ease-surface-enter -translate-x-full lg:translate-x-0 lg:static" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-4 p-gutter-md">
+        <!-- Brand Mark -->
+        <div class="flex items-center justify-between gap-2 px-2 py-1">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">admin_panel_settings</span>
+            </div>
+            <div class="flex flex-col">
+              <span class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">HaulSetu</span>
+              <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Admin Portal</span>
+            </div>
+          </div>
+          <button type="button" class="lg:hidden p-1.5 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low" aria-label="Close navigation" onclick="toggleSidebar(false)">
+            <span class="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </div>
+
+        <!-- Primary Navigation Groups -->
+        <nav class="flex flex-col gap-4">
+          <!-- Operations -->
+          <div class="flex flex-col gap-1">
+            <span class="px-3 font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider" data-design-text-token="label-sm">Operations</span>
+            <a href="/admin" data-roles="ADMIN_SUPER,ADMIN_OPS,ADMIN_FINANCE,ADMIN_SUPPORT" class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-md transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dashboard</span>
+              <span data-design-text-token="label-md">Dashboard</span>
+            </a>
+            <a href="/admin/control-tower" aria-current="page" data-roles="ADMIN_SUPER,ADMIN_OPS" class="nav-item flex items-center justify-between gap-2.5 px-3 py-2 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md">
+              <span class="flex items-center gap-2.5">
+                <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">cell_tower</span>
+                <span data-design-text-token="label-md">Control Tower</span>
+              </span>
+              <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-6 h-6 px-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm tabular-nums">
+                <span data-design-text-token="label-sm">4</span>
+              </span>
+            </a>
+            <a href="/admin/trips" data-roles="ADMIN_SUPER,ADMIN_OPS" class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-md transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">route</span>
+              <span data-design-text-token="label-md">Requests &amp; Trips</span>
+            </a>
+            <a href="/admin/users" data-roles="ADMIN_SUPER,ADMIN_OPS,ADMIN_SUPPORT" class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-md transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">group</span>
+              <span data-design-text-token="label-md">Users &amp; Owners</span>
+            </a>
+            <a href="/admin/vehicles" data-roles="ADMIN_SUPER,ADMIN_OPS,ADMIN_SUPPORT" class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-md transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">local_shipping</span>
+              <span data-design-text-token="label-md">Vehicles</span>
+            </a>
+          </div>
+
+          <!-- Trust & Moderation -->
+          <div class="flex flex-col gap-1">
+            <span class="px-3 font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider" data-design-text-token="label-sm">Trust &amp; Moderation</span>
+            <a href="/admin/kyc" data-roles="ADMIN_SUPER,ADMIN_OPS,ADMIN_FINANCE" class="nav-item flex items-center justify-between gap-2.5 px-3 py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-md transition-colors duration-state-change">
+              <span class="flex items-center gap-2.5">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">verified_user</span>
+                <span data-design-text-token="label-md">KYC Review</span>
+              </span>
+              <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-6 h-6 px-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm tabular-nums">
+                <span data-design-text-token="label-sm">18</span>
+              </span>
+            </a>
+            <a href="/admin/moderation" data-roles="ADMIN_SUPER,ADMIN_OPS" class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-md transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">fact_check</span>
+              <span data-design-text-token="label-md">Moderation</span>
+            </a>
+            <a href="/admin/fraud" data-roles="ADMIN_SUPER,ADMIN_OPS,ADMIN_FINANCE" class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-md transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">gpp_maybe</span>
+              <span data-design-text-token="label-md">Fraud &amp; Sanctions</span>
+            </a>
+            <a href="/admin/claims" data-roles="ADMIN_SUPER,ADMIN_FINANCE" class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-md transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">gavel</span>
+              <span data-design-text-token="label-md">Claims</span>
+            </a>
+          </div>
+
+          <!-- Finance & Settlement -->
+          <div class="flex flex-col gap-1">
+            <span class="px-3 font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider" data-design-text-token="label-sm">Finance</span>
+            <a href="/admin/payments" data-roles="ADMIN_SUPER,ADMIN_FINANCE" class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-md transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">account_balance</span>
+              <span data-design-text-token="label-md">Payments &amp; Escrow</span>
+            </a>
+            <a href="/admin/payouts" data-roles="ADMIN_SUPER,ADMIN_FINANCE" class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-md transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">payments</span>
+              <span data-design-text-token="label-md">Payouts</span>
+            </a>
+            <a href="/admin/reports" data-roles="ADMIN_SUPER,ADMIN_OPS,ADMIN_FINANCE" class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-md transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">bar_chart</span>
+              <span data-design-text-token="label-md">Reports</span>
+            </a>
+          </div>
+
+          <!-- Config & Governance -->
+          <div class="flex flex-col gap-1">
+            <span class="px-3 font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider" data-design-text-token="label-sm">Config &amp; Governance</span>
+            <a href="/admin/pricing" data-roles="ADMIN_SUPER,ADMIN_OPS,ADMIN_FINANCE" class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-md transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
+              <span data-design-text-token="label-md">Pricing &amp; Config</span>
+            </a>
+            <a href="/admin/tickets" data-roles="ADMIN_SUPER,ADMIN_OPS,ADMIN_SUPPORT" class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-md transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">support_agent</span>
+              <span data-design-text-token="label-md">Support Tickets</span>
+            </a>
+            <a href="/admin/roles" data-roles="ADMIN_SUPER" class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-md transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">manage_accounts</span>
+              <span data-design-text-token="label-md">Roles &amp; Audit</span>
+            </a>
+          </div>
+        </nav>
+      </div>
+
+      <!-- Platform Status Footer inside Sidebar -->
+      <div class="p-gutter-md border-t border-light-outline-variant">
+        <div class="rounded bg-light-surface-container-low p-3 flex items-center justify-between gap-2">
+          <div class="flex flex-col">
+            <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Platform Health</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">99.94% API • WS Live</span>
+          </div>
+          <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Live telemetry connected" class="inline-block w-2.5 h-2.5 rounded-full bg-success"></span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Shell -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Header -->
+      <header class="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-lg py-3 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <button type="button" class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-full border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low" aria-label="Open navigation" onclick="toggleSidebar(true)">
+            <span class="material-symbols-outlined text-[20px]">menu</span>
+          </button>
+          <div class="flex items-center gap-3">
+            <h1 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Control Tower</h1>
+            <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+              <span class="w-2 h-2 rounded-full bg-success"></span>
+              <span data-design-text-token="label-sm">Live Ops</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <label for="lang-select" class="sr-only">Language</label>
+          <select id="lang-select" aria-label="Select portal language" class="rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-light-primary">
+            <option value="en" selected>EN</option>
+            <option value="hi">HI</option>
+            <option value="mr">MR</option>
+            <option value="ta">TA</option>
+          </select>
+
+          <label for="role-select" class="sr-only">Switch admin role</label>
+          <select id="role-select" aria-label="Switch admin role" onchange="applyRoleFilter(this.value)" class="hidden sm:block rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-light-primary">
+            <option value="ADMIN_SUPER" selected>Super Admin</option>
+            <option value="ADMIN_OPS">Ops Manager</option>
+            <option value="ADMIN_FINANCE">Finance Lead</option>
+            <option value="ADMIN_SUPPORT">Support Desk</option>
+          </select>
+
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notifications" class="relative inline-flex items-center justify-center w-10 h-10 rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low hover:text-light-on-surface">
+            <span class="material-symbols-outlined text-[20px]">notifications</span>
+            <span class="absolute top-2 right-2.5 w-2 h-2 rounded-full bg-light-error"></span>
+          </button>
+
+          <div class="flex items-center gap-2.5 pl-2 border-l border-light-outline-variant">
+            <div class="w-9 h-9 rounded-full bg-light-primary-container text-light-on-primary flex items-center justify-center font-label text-label-md">
+              <span data-design-text-token="label-md">VM</span>
+            </div>
+            <div class="hidden md:flex flex-col">
+              <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Vikram Mehta</span>
+              <span id="role-subtitle" class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Super Admin</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Workspace Main Content -->
+      <main class="flex-1 p-gutter-lg max-w-[1440px] w-full mx-auto flex flex-col gap-section">
+
+        <!-- Section 1: Alert Priority Summary Strip -->
+        <section aria-labelledby="ct-priority-heading" class="flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <h2 id="ct-priority-heading" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Live Trip Overview</h2>
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">WS /topic/admin/control-tower • 1,284 active trips</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="selectTrip(&#39;TRP-9418&#39;)" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-2 rounded-full bg-light-primary text-light-on-primary px-4 py-2 font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-light-primary-container">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">sos</span>
+                <span data-design-text-token="label-md">Jump to SOS (4)</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col justify-between gap-3 h-full">
+              <header class="flex items-center justify-between gap-2">
+                <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">SOS Alerts</span>
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm" data-design-text-token="label-sm">P1 Critical</span>
+              </header>
+              <div class="flex flex-col gap-1">
+                <p class="font-headline text-headline-lg text-light-error tabular-nums" data-design-text-token="headline-lg">4</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Immediate dispatch intervention</p>
+              </div>
+            </article>
+
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col justify-between gap-3 h-full">
+              <header class="flex items-center justify-between gap-2">
+                <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Delays &gt; 2h</span>
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm" data-design-text-token="label-sm">P2 SLA</span>
+              </header>
+              <div class="flex flex-col gap-1">
+                <p class="font-headline text-headline-lg text-warning tabular-nums" data-design-text-token="headline-lg">9</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">West-South corridor bottlenecks</p>
+              </div>
+            </article>
+
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col justify-between gap-3 h-full">
+              <header class="flex items-center justify-between gap-2">
+                <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">GPS Lost</span>
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm" data-design-text-token="label-sm">P3 Telemetry</span>
+              </header>
+              <div class="flex flex-col gap-1">
+                <p class="font-headline text-headline-lg text-light-on-surface tabular-nums" data-design-text-token="headline-lg">4</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">No ping &gt; 30 mins</p>
+              </div>
+            </article>
+
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col justify-between gap-3 h-full">
+              <header class="flex items-center justify-between gap-2">
+                <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Route Deviation</span>
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-light-surface-container text-light-on-surface font-label text-label-sm" data-design-text-token="label-sm">P4 Watch</span>
+              </header>
+              <div class="flex flex-col gap-1">
+                <p class="font-headline text-headline-lg text-light-on-surface tabular-nums" data-design-text-token="headline-lg">2</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">&gt; 15 km off planned corridor</p>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- Section 2: Live Map + Active Trips & Alert Panel -->
+        <section aria-label="Control Tower Map and Active Trips" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+          <!-- Left 7 Cols: Corridor Telemetry Map -->
+          <article class="lg:col-span-7 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col justify-between gap-4 h-full">
+            <header class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">National Corridor Telemetry Map</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Real-time vehicle positions across 6 major freight corridors</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 font-body text-body-sm text-light-on-surface-variant">
+                  <span class="w-2.5 h-2.5 rounded-full bg-success"></span>
+                  <span data-design-text-token="body-sm">In Transit</span>
+                </span>
+                <span class="inline-flex items-center gap-1.5 font-body text-body-sm text-light-on-surface-variant">
+                  <span class="w-2.5 h-2.5 rounded-full bg-light-error"></span>
+                  <span data-design-text-token="body-sm">SOS</span>
+                </span>
+                <span class="inline-flex items-center gap-1.5 font-body text-body-sm text-light-on-surface-variant">
+                  <span class="w-2.5 h-2.5 rounded-full bg-warning"></span>
+                  <span data-design-text-token="body-sm">Delay</span>
+                </span>
+              </div>
+            </header>
+
+            <!-- Schematic Corridor Map (SVG) -->
+            <div class="relative rounded bg-light-surface-container-low border border-light-outline-variant p-4 min-h-[280px] flex flex-col justify-between overflow-hidden">
+              <svg viewBox="0 0 640 260" class="w-full h-56" role="img" aria-label="Schematic freight corridor map showing active and alerted trips">
+                <!-- Grid lines -->
+                <line x1="0" y1="65" x2="640" y2="65" class="stroke-light-outline-variant" stroke-dasharray="4 4" stroke-width="1"></line>
+                <line x1="0" y1="130" x2="640" y2="130" class="stroke-light-outline-variant" stroke-dasharray="4 4" stroke-width="1"></line>
+                <line x1="0" y1="195" x2="640" y2="195" class="stroke-light-outline-variant" stroke-dasharray="4 4" stroke-width="1"></line>
+                <line x1="160" y1="0" x2="160" y2="260" class="stroke-light-outline-variant" stroke-dasharray="4 4" stroke-width="1"></line>
+                <line x1="320" y1="0" x2="320" y2="260" class="stroke-light-outline-variant" stroke-dasharray="4 4" stroke-width="1"></line>
+                <line x1="480" y1="0" x2="480" y2="260" class="stroke-light-outline-variant" stroke-dasharray="4 4" stroke-width="1"></line>
+
+                <!-- Corridors -->
+                <path d="M 90 140 L 220 110 L 340 190" fill="none" class="stroke-light-primary" stroke-width="2.5"></path>
+                <path d="M 110 85 L 220 110 L 450 95" fill="none" class="stroke-light-secondary" stroke-width="2"></path>
+                <path d="M 340 190 L 510 175 L 450 95" fill="none" class="stroke-light-secondary" stroke-width="2"></path>
+
+                <!-- Hub Nodes -->
+                <circle cx="90" cy="140" r="6" class="fill-light-primary"></circle>
+                <text x="70" y="160" class="fill-light-on-surface text-[11px] font-bold">Bhiwandi</text>
+
+                <circle cx="110" cy="85" r="5" class="fill-light-secondary"></circle>
+                <text x="95" y="74" class="fill-light-on-surface-variant text-[11px]">Surat</text>
+
+                <circle cx="220" cy="110" r="6" class="fill-light-primary"></circle>
+                <text x="206" y="98" class="fill-light-on-surface text-[11px] font-bold">Pune</text>
+
+                <circle cx="340" cy="190" r="6" class="fill-light-primary"></circle>
+                <text x="315" y="210" class="fill-light-on-surface text-[11px] font-bold">Bengaluru</text>
+
+                <circle cx="450" cy="95" r="6" class="fill-light-primary"></circle>
+                <text x="424" y="83" class="fill-light-on-surface text-[11px] font-bold">Hyderabad</text>
+
+                <circle cx="510" cy="175" r="5" class="fill-light-secondary"></circle>
+                <text x="492" y="195" class="fill-light-on-surface-variant text-[11px]">Chennai</text>
+
+                <!-- Live Trip Pins -->
+                <!-- SOS TRP-9418 -->
+                <g class="cursor-pointer" onclick="selectTrip(&#39;TRP-9418&#39;)">
+                  <circle cx="280" cy="150" r="11" class="fill-light-error-container"></circle>
+                  <circle cx="280" cy="150" r="5.5" class="fill-light-error"></circle>
+                  <text x="292" y="146" class="fill-light-error text-[11px] font-bold">TRP-9418 (SOS)</text>
+                </g>
+
+                <!-- Delay TRP-9384 -->
+                <g class="cursor-pointer" onclick="selectTrip(&#39;TRP-9384&#39;)">
+                  <circle cx="165" cy="98" r="9" class="fill-warning-container"></circle>
+                  <circle cx="165" cy="98" r="4.5" class="fill-warning"></circle>
+                  <text x="140" y="122" class="fill-warning text-[11px] font-bold">TRP-9384</text>
+                </g>
+
+                <!-- In Transit TRP-9402 -->
+                <g class="cursor-pointer" onclick="selectTrip(&#39;TRP-9402&#39;)">
+                  <circle cx="395" cy="140" r="8" class="fill-success-container"></circle>
+                  <circle cx="395" cy="140" r="4.5" class="fill-success"></circle>
+                  <text x="372" y="128" class="fill-success text-[11px] font-bold">TRP-9402</text>
+                </g>
+              </svg>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-light-outline-variant">
+                <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Click any telemetry pin to load trip intervention controls</span>
+                <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">Sync: 2s interval</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Right 5 Cols: Active Trips Snapshot -->
+          <article class="lg:col-span-5 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col justify-between gap-4 h-full">
+            <header class="flex items-center justify-between gap-3">
+              <div>
+                <h2 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Active Trips</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Priority-sorted live fleet telemetry</p>
+              </div>
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm tabular-nums">4 Flagged</span>
+            </header>
+
+            <div class="flex flex-col gap-3">
+              <div onclick="selectTrip(&#39;TRP-9418&#39;)" class="cursor-pointer rounded bg-light-surface-container-low border border-light-outline-variant p-3 flex items-center justify-between gap-3 hover:bg-light-surface-container transition-colors duration-state-change">
+                <div class="flex items-center gap-3">
+                  <span class="w-8 h-8 rounded-full bg-light-error-container text-light-on-error-container flex items-center justify-center font-label text-label-sm shrink-0">SOS</span>
+                  <div class="flex flex-col">
+                    <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">TRP-9418</span>
+                    <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Bhiwandi → Bengaluru • 412 km left</span>
+                  </div>
+                </div>
+                <span class="font-label text-label-sm text-light-error" data-design-text-token="label-sm">4m ago</span>
+              </div>
+
+              <div onclick="selectTrip(&#39;TRP-9384&#39;)" class="cursor-pointer rounded bg-light-surface-container-low border border-light-outline-variant p-3 flex items-center justify-between gap-3 hover:bg-light-surface-container transition-colors duration-state-change">
+                <div class="flex items-center gap-3">
+                  <span class="w-8 h-8 rounded-full bg-warning-container text-on-warning-container flex items-center justify-center font-label text-label-sm shrink-0">DLY</span>
+                  <div class="flex flex-col">
+                    <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">TRP-9384</span>
+                    <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Surat → Pune • +2h 15m delay</span>
+                  </div>
+                </div>
+                <span class="font-label text-label-sm text-warning" data-design-text-token="label-sm">22m ago</span>
+              </div>
+
+              <div onclick="selectTrip(&#39;TRP-9371&#39;)" class="cursor-pointer rounded bg-light-surface-container-low border border-light-outline-variant p-3 flex items-center justify-between gap-3 hover:bg-light-surface-container transition-colors duration-state-change">
+                <div class="flex items-center gap-3">
+                  <span class="w-8 h-8 rounded-full bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center font-label text-label-sm shrink-0">GPS</span>
+                  <div class="flex flex-col">
+                    <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">TRP-9371</span>
+                    <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Chennai → Hyderabad • Signal lost</span>
+                  </div>
+                </div>
+                <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">38m ago</span>
+              </div>
+
+              <div onclick="selectTrip(&#39;TRP-9402&#39;)" class="cursor-pointer rounded bg-light-surface-container-low border border-light-outline-variant p-3 flex items-center justify-between gap-3 hover:bg-light-surface-container transition-colors duration-state-change">
+                <div class="flex items-center gap-3">
+                  <span class="w-8 h-8 rounded-full bg-success-container text-on-success-container flex items-center justify-center font-label text-label-sm shrink-0">ACT</span>
+                  <div class="flex flex-col">
+                    <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">TRP-9402</span>
+                    <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">In Transit • 245 km remaining</span>
+                  </div>
+                </div>
+                <span class="font-label text-label-sm text-success" data-design-text-token="label-sm">On Time</span>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Section 3: Control Tower Priority Table + Intervention Detail -->
+        <section aria-label="Control Tower Priority Queue and Intervention" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+          <!-- Left 7 Cols: Priority Table -->
+          <div class="lg:col-span-7 flex flex-col gap-3">
+            <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Alert Queue</h2>
+            <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full overflow-x-auto rounded-lg border border-light-outline-variant bg-light-surface-container-lowest">
+              <table class="w-full text-left border-collapse">
+                <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+                  <tr>
+                    <th scope="col" class="px-4 py-3 font-label text-label-md text-light-on-surface-variant">
+                      <span data-design-text-token="label-md">Priority</span>
+                    </th>
+                    <th scope="col" class="px-4 py-3 font-label text-label-md text-light-on-surface-variant">
+                      <span data-design-text-token="label-md">Trip / Vehicle</span>
+                    </th>
+                    <th scope="col" class="px-4 py-3 font-label text-label-md text-light-on-surface-variant">
+                      <span data-design-text-token="label-md">Corridor</span>
+                    </th>
+                    <th scope="col" class="px-4 py-3 font-label text-label-md text-light-on-surface-variant text-right">
+                      <span data-design-text-token="label-md">Action</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-light-outline-variant">
+                  <tr class="hover:bg-light-surface-container-low transition-colors duration-state-change">
+                    <td class="px-4 py-3">
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">SOS</span>
+                    </td>
+                    <td class="px-4 py-3">
+                      <div class="flex flex-col">
+                        <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">TRP-9418</span>
+                        <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">MH-04-DK-8821 • 4m ago</span>
+                      </div>
+                    </td>
+                    <td class="px-4 py-3 font-body text-body-md text-light-on-surface" data-design-text-token="body-md">Bhiwandi → Bengaluru</td>
+                    <td class="px-4 py-3 text-right">
+                      <button type="button" onclick="selectTrip(&#39;TRP-9418&#39;)" class="inline-flex items-center justify-center rounded-full bg-light-primary text-light-on-primary px-3 py-1 font-label text-label-sm whitespace-nowrap hover:bg-light-primary-container">
+                        <span data-design-text-token="label-sm">Intervene</span>
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-light-surface-container-low transition-colors duration-state-change">
+                    <td class="px-4 py-3">
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">Delay &gt;2h</span>
+                    </td>
+                    <td class="px-4 py-3">
+                      <div class="flex flex-col">
+                        <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">TRP-9384</span>
+                        <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">GJ-05-BT-4190 • 22m ago</span>
+                      </div>
+                    </td>
+                    <td class="px-4 py-3 font-body text-body-md text-light-on-surface" data-design-text-token="body-md">Surat → Pune</td>
+                    <td class="px-4 py-3 text-right">
+                      <button type="button" onclick="selectTrip(&#39;TRP-9384&#39;)" class="inline-flex items-center justify-center rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface px-3 py-1 font-label text-label-sm whitespace-nowrap hover:bg-light-surface-container-low">
+                        <span data-design-text-token="label-sm">Inspect</span>
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-light-surface-container-low transition-colors duration-state-change">
+                    <td class="px-4 py-3">
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">GPS Lost</span>
+                    </td>
+                    <td class="px-4 py-3">
+                      <div class="flex flex-col">
+                        <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">TRP-9371</span>
+                        <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">TN-09-CR-7732 • 38m ago</span>
+                      </div>
+                    </td>
+                    <td class="px-4 py-3 font-body text-body-md text-light-on-surface" data-design-text-token="body-md">Chennai → Hyderabad</td>
+                    <td class="px-4 py-3 text-right">
+                      <button type="button" onclick="selectTrip(&#39;TRP-9371&#39;)" class="inline-flex items-center justify-center rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface px-3 py-1 font-label text-label-sm whitespace-nowrap hover:bg-light-surface-container-low">
+                        <span data-design-text-token="label-sm">Inspect</span>
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Right 5 Cols: Selected Trip Intervention Drawer -->
+          <div class="lg:col-span-5 flex flex-col gap-3">
+            <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Trip Intervention</h2>
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-4">
+              <header class="flex items-start justify-between gap-3">
+                <div>
+                  <h3 id="drawer-trip-id" class="font-mono text-title-lg text-light-on-surface tabular-nums" data-design-text-token="title-lg">TRP-9418</h3>
+                  <p id="drawer-corridor" class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Bhiwandi → Bengaluru • MH-04-DK-8821</p>
+                </div>
+                <span id="drawer-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm" data-design-text-token="label-sm">SOS</span>
+              </header>
+
+              <div class="grid grid-cols-2 gap-3 rounded bg-light-surface-container-low p-3">
+                <div class="flex flex-col">
+                  <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Driver</span>
+                  <span id="drawer-driver" class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">Suresh Yadav</span>
+                </div>
+                <div class="flex flex-col">
+                  <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Owner</span>
+                  <span id="drawer-owner" class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">Deccan Freight</span>
+                </div>
+              </div>
+
+              <p id="drawer-note" class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">
+                SOS button triggered near Kolhapur bypass. Last speed 0 km/h for 18 minutes.
+              </p>
+
+              <footer class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-light-outline-variant">
+                <button type="button" class="inline-flex items-center justify-center rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface px-3 py-1.5 font-label text-label-md hover:bg-light-surface-container-low">
+                  <span data-design-text-token="label-md">Transship</span>
+                </button>
+                <button type="button" class="inline-flex items-center justify-center rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-error px-3 py-1.5 font-label text-label-md hover:bg-light-surface-container-low">
+                  <span data-design-text-token="label-md">Cancel Trip</span>
+                </button>
+                <button type="button" class="inline-flex items-center justify-center rounded-full bg-light-primary text-light-on-primary px-4 py-1.5 font-label text-label-md hover:bg-light-primary-container">
+                  <span data-design-text-token="label-md">Reassign Driver</span>
+                </button>
+              </footer>
+            </article>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    function toggleSidebar(open) {
+      const sidebar = document.getElementById('app-sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function applyRoleFilter(role) {
+      const roleLabels = {
+        ADMIN_SUPER: 'Super Admin',
+        ADMIN_OPS: 'Ops Manager',
+        ADMIN_FINANCE: 'Finance Lead',
+        ADMIN_SUPPORT: 'Support Desk'
+      };
+      document.getElementById('role-subtitle').textContent = roleLabels[role] || 'Admin';
+      document.querySelectorAll('.nav-item').forEach((item) => {
+        const allowed = (item.getAttribute('data-roles') || '').split(',');
+        if (allowed.includes(role)) {
+          item.classList.remove('opacity-40', 'pointer-events-none');
+        } else {
+          item.classList.add('opacity-40', 'pointer-events-none');
+        }
+      });
+    }
+
+    function selectTrip(tripId) {
+      const trips = {
+        'TRP-9418': {
+          corridor: 'Bhiwandi → Bengaluru • MH-04-DK-8821',
+          badge: 'SOS',
+          driver: 'Suresh Yadav',
+          owner: 'Deccan Freight',
+          note: 'SOS button triggered near Kolhapur bypass. Last speed 0 km/h for 18 minutes.'
+        },
+        'TRP-9384': {
+          corridor: 'Surat → Pune • GJ-05-BT-4190',
+          badge: 'Delay >2h',
+          driver: 'Ramesh Patel',
+          owner: 'Patel Logistics',
+          note: 'Toll congestion at Bharuch stretch causing +2h 15m ETA slip.'
+        },
+        'TRP-9371': {
+          corridor: 'Chennai → Hyderabad • TN-09-CR-7732',
+          badge: 'GPS Lost',
+          driver: 'Karthik Rajan',
+          owner: 'Southern Haulers',
+          note: 'No GPS telemetry ping received in the last 38 minutes near Nellore.'
+        },
+        'TRP-9402': {
+          corridor: 'Hyderabad → Chennai • TS-09-AB-1234',
+          badge: 'In Transit',
+          driver: 'Arjun Reddy',
+          owner: 'Sri Balaji Fleet',
+          note: 'Moving normally at 62 km/h. 245 km remaining to destination hub.'
+        }
+      };
+      const t = trips[tripId];
+      if (!t) return;
+      document.getElementById('drawer-trip-id').textContent = tripId;
+      document.getElementById('drawer-corridor').textContent = t.corridor;
+      document.getElementById('drawer-badge').textContent = t.badge;
+      document.getElementById('drawer-driver').textContent = t.driver;
+      document.getElementById('drawer-owner').textContent = t.owner;
+      document.getElementById('drawer-note').textContent = t.note;
+    }
+  </script>
+
+
+</body></html>
