@@ -1,0 +1,30 @@
+flowchart TD
+    Start(["Start: Fleet Onboarding & Listing"]) --> KYC["1. Owner & Vehicle KYC + Driver Assignment\n(vehicle_driver_links: Hired Driver or Owner-Driver)"]
+    KYC --> Listing["Owner Creates Listing\n(FTL or PTL, Capacity, Route, Price)"]
+
+    Listing --> Search["2. Customer / Business Searches Listings\n(Customer Portal/App or Business Portal)"]
+    Search --> Req["Send Booking Request\n(Optional B2B BIZ_APPROVER Step)"]
+    Req --> OwnerResp{"Owner Responds\n(Always Decides)"}
+
+    OwnerResp -- "Reject" --> Rejected(["Request Rejected"])
+    OwnerResp -- "Counter-Offer" --> Counter["Customer Reviews Counter-Offer"] --> OwnerResp
+    OwnerResp -- "Will Be Back Soon" --> Hold["30-Min Hold via Quartz Scheduler\n(Reminders Sent; Auto-Expires if No Decision)"]
+    Hold --> OwnerResp
+
+    OwnerResp -- "Accept" --> Lock{"3. Concurrency Lock\n(SELECT ... FOR UPDATE + @Version)"}
+    Lock -- "Conflict" --> Conflict(["409 Conflict: Prevent Double-Booking"])
+    Lock -- "Acquired" --> Escrow["Create Shipment & Trip\nFund Escrow & Generate Pickup OTP"]
+
+    Escrow --> Pickup["Driver Mobile App: Pickup Arrival\nVerify Pickup OTP + Goods Photos"]
+    Pickup --> Pings["4. Driver App Sends REST Batch GPS Pings\n(POST /pings every 10-30s, Offline Buffer)"]
+    Pings --> Track["Tracking Service -> Redis (Latest Loc) + Kafka\n-> TimescaleDB + WebSocket/STOMP Broadcast"]
+    Track --> Alerts["Geofence, ETA & Route Deviation Alerts\n(Live on Portals, Apps & /track/{token})"]
+    Alerts --> Arrived{"Reached Destination?"}
+    Arrived -- "No" --> Pings
+
+    Arrived -- "Yes" --> Delivery["5. Driver Captures Delivery OTP + POD\n(Photos, Signature -> MinIO; Escrow Released)"]
+    Delivery --> ReturnState["Vehicle Moves to AVAILABLE_FOR_RETURN_LOAD"]
+    ReturnState --> Prompt["Owner Prompted: Available for Next Pickup?"]
+    Prompt -- "Yes" --> ReturnLoad["RETURN_LOAD Listing Created at Destination\n(Pre-filled & Editable; Trips Chain)"]
+    ReturnLoad --> Search
+    Prompt -- "No" --> Idle(["Vehicle Idle / Offline"])

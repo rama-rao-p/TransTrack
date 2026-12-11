@@ -1,0 +1,56 @@
+flowchart LR
+    subgraph WebClients["Web Portals & Public Pages (100% Open-Source)"]
+        CustWeb["Customer Portal (/customer)\nReact 18 + Vite + Leaflet/OSM"]
+        BizWeb["Business Portal (/business)\nBIZ_ADMIN/BOOKER/APPROVER/FINANCE/VIEWER"]
+        OwnerWeb["Vehicle Owner Portal (/owner)\nReact 18 + Vite + Leaflet/OSM"]
+        AdminWeb["Admin Portal (/admin)\nADMIN_SUPER/OPS/FINANCE/SUPPORT"]
+        PublicWeb["Public Track & Verify (/track, /verify)\nSpring Boot Thymeleaf SSR"]
+    end
+
+    subgraph MobileClients["Mobile Apps & Partner ERP"]
+        CustApp["Customer App (Flutter 3.x + MapLibre/OSM)"]
+        OwnerApp["Owner App (Flutter 3.x + MapLibre/OSM)"]
+        DriverApp["Driver App - Mobile Only\n(Flutter 3.x + GPS + Offline Sync)"]
+        PartnerAPI["PARTNER_API\n(Business ERP via API Key)"]
+    end
+
+    subgraph Edge["Edge & API Gateway"]
+        Traefik["Traefik Reverse Proxy\n(TLS Let's Encrypt, Rate Limit, WS Upgrade)"]
+    end
+
+    subgraph Backend["Backend Services (Java 21 LTS + Spring Boot 3.x)"]
+        CoreSvc["Core Service (Spring Modulith)\nAuth, KYC, Listings, Bookings, Escrow, Quartz Jobs"]
+        TrackSvc["Tracking Service\nREST Batch GPS (/pings) + STOMP/WS + Geofence/ETA"]
+        NotifSvc["Notification Service\nPush, Email, SMS/Webhook Dispatch"]
+    end
+
+    subgraph Data["Data, Messaging & Storage (100% Open-Source)"]
+        Postgres[("PostgreSQL 16 + PostGIS\nUsers, Vehicles, vehicle_driver_links, Listings, Trips")]
+        Timescale[("TimescaleDB\nGPS Breadcrumb Hypertables & Trip Replay")]
+        Redis[("Redis 7\nLatest Vehicle Location, Session & Hold Cache")]
+        Kafka[("Apache Kafka\nDomain Events, GPS Stream, Alerts")]
+        MinIO[("MinIO (Open-Source S3)\nKYC Docs, LR/Bilty, POD Photos & Signatures")]
+        OSRM["OSRM + OpenStreetMap Tiles\nRouting, Distance & ETA"]
+    end
+
+    CustWeb & BizWeb & OwnerWeb & AdminWeb & PublicWeb -- "HTTPS + WSS (STOMP)" --> Traefik
+    CustApp & OwnerApp & PartnerAPI -- "HTTPS + WSS" --> Traefik
+    DriverApp -- "HTTPS REST (POST /pings, OTP, POD)" --> Traefik
+
+    Traefik -- "/api/* & SSR" --> CoreSvc
+    Traefik -- "/api/tracking/* & /ws/*" --> TrackSvc
+
+    CoreSvc -- "SELECT ... FOR UPDATE + @Version" --> Postgres
+    CoreSvc -- "Quartz 30-min Hold & Cache" --> Redis
+    CoreSvc -- "Publish Domain Events" --> Kafka
+    CoreSvc -- "KYC, LR & POD Storage" --> MinIO
+    CoreSvc -- "Distance & Fare Calc" --> OSRM
+
+    TrackSvc -- "Latest Loc & Geofence State" --> Redis
+    TrackSvc -- "Publish GPS & Alert Events" --> Kafka
+    TrackSvc -- "Route & ETA" --> OSRM
+    TrackSvc -- "STOMP Broadcast" --> Traefik
+
+    Kafka -- "Persist GPS Batches" --> Timescale
+    Kafka -- "Consume Alerts & Milestones" --> NotifSvc
+    NotifSvc -- "Web/Mobile Push & Alerts" --> Traefik
