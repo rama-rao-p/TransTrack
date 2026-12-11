@@ -1,0 +1,89 @@
+stateDiagram-v2
+    direction TB
+
+    state "1. Vehicle Lifecycle (M04)" as VehicleSM {
+        [*] --> AVAILABLE : Verified Vehicle Added
+        AVAILABLE --> LISTED : M06 ListingPublished (EVT-05)
+        AVAILABLE --> UNDER_MAINTENANCE : Manual Maintenance
+        UNDER_MAINTENANCE --> AVAILABLE : Maintenance Complete
+        AVAILABLE --> INACTIVE : Deactivated by Owner
+        INACTIVE --> AVAILABLE : Reactivated
+
+        LISTED --> BOOKED : M08 RequestAccepted FTL (EVT-11)
+        LISTED --> AVAILABLE : Listing Paused / Expired (EVT-06)
+        BOOKED --> ON_TRIP : M10 PickupConfirmed (EVT-19)
+        ON_TRIP --> AVAILABLE_FOR_RETURN_LOAD : M10 TripDelivered (EVT-20)
+
+        AVAILABLE_FOR_RETURN_LOAD --> LISTED : M09 Return-Load Published
+        AVAILABLE_FOR_RETURN_LOAD --> AVAILABLE : M09 Return-Load Declined / Completed
+    }
+
+    state "2. Listing Lifecycle (M06)" as ListingSM {
+        [*] --> L_DRAFT : Create Draft
+        L_DRAFT : DRAFT
+        L_DRAFT --> L_PENDING_REVIEW : First Listing / Flagged
+        L_DRAFT --> L_ACTIVE : Publish Verified
+        L_PENDING_REVIEW : PENDING_REVIEW
+        L_PENDING_REVIEW --> L_ACTIVE : Admin Approved
+        L_ACTIVE : ACTIVE
+        L_ACTIVE --> L_PAUSED : Owner Pauses
+        L_PAUSED : PAUSED
+        L_PAUSED --> L_ACTIVE : Owner Resumes
+        L_ACTIVE --> L_BOOKED : FTL Accepted (remaining_kg = 0)
+        L_ACTIVE --> L_EXPIRED : JOB-04 ListingExpiryJob
+        L_BOOKED : BOOKED
+        L_EXPIRED : EXPIRED
+        L_BOOKED --> [*]
+        L_EXPIRED --> [*]
+    }
+
+    state "3. Booking Request Lifecycle (M08)" as RequestSM {
+        [*] --> R_PENDING_APPROVAL : Business Amount > Limit
+        [*] --> R_REQUESTED : Standard Request Created
+        R_PENDING_APPROVAL : PENDING_APPROVAL
+        R_PENDING_APPROVAL --> R_REQUESTED : BIZ Approver Approves
+
+        R_REQUESTED : REQUESTED
+        R_REQUESTED --> R_ON_HOLD : Owner "Will Be Back Soon" (30m, hold_used=false)
+        R_ON_HOLD : ON_HOLD
+
+        R_REQUESTED --> R_ACCEPTED : Owner Accepts (FOR UPDATE)
+        R_ON_HOLD --> R_ACCEPTED : Owner Accepts (FOR UPDATE)
+        R_REQUESTED --> R_REJECTED : Owner Rejects
+        R_ON_HOLD --> R_REJECTED : Owner Rejects
+        R_REQUESTED --> R_EXPIRED : JOB-03 ResponseWindowExpiryJob
+        R_ON_HOLD --> R_EXPIRED : JOB-02 HoldExpiryJob
+        R_REQUESTED --> R_AUTO_DECLINED : FTL Accepted for Competing Request
+        R_ON_HOLD --> R_AUTO_DECLINED : FTL Accepted for Competing Request
+
+        R_ACCEPTED : ACCEPTED
+        R_REJECTED : REJECTED
+        R_EXPIRED : EXPIRED
+        R_AUTO_DECLINED : AUTO_DECLINED
+        R_ACCEPTED --> [*]
+        R_REJECTED --> [*]
+        R_EXPIRED --> [*]
+        R_AUTO_DECLINED --> [*]
+    }
+
+    state "4. Trip Execution Lifecycle (M10)" as TripSM {
+        [*] --> T_CREATED : RequestAccepted (EVT-11)
+        T_CREATED : CREATED
+        T_CREATED --> T_DRIVER_ASSIGNED : Driver Assigned
+        T_DRIVER_ASSIGNED : DRIVER_ASSIGNED
+        T_DRIVER_ASSIGNED --> T_EN_ROUTE_TO_PICKUP : Driver Starts Trip
+        T_EN_ROUTE_TO_PICKUP : EN_ROUTE_TO_PICKUP
+        T_EN_ROUTE_TO_PICKUP --> T_ARRIVED_AT_PICKUP : Geofence <= 200m
+        T_ARRIVED_AT_PICKUP : ARRIVED_AT_PICKUP
+        T_ARRIVED_AT_PICKUP --> T_PICKED_UP : Pickup OTP + Photos
+        T_PICKED_UP : PICKED_UP
+        T_PICKED_UP --> T_IN_TRANSIT : Tracking Active (M11)
+        T_IN_TRANSIT : IN_TRANSIT
+        T_IN_TRANSIT --> T_ARRIVED_AT_DROP : Geofence <= 200m
+        T_ARRIVED_AT_DROP : ARRIVED_AT_DROP
+        T_ARRIVED_AT_DROP --> T_DELIVERED : Delivery OTP + POD
+        T_DELIVERED : DELIVERED
+        T_DELIVERED --> T_COMPLETED : Escrow Settled
+        T_COMPLETED : COMPLETED
+        T_COMPLETED --> [*]
+    }

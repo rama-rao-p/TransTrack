@@ -1,0 +1,171 @@
+erDiagram
+    USERS {
+        uuid id PK
+        varchar phone UK "NOT NULL"
+        varchar email "NULLABLE"
+        varchar full_name
+        boolean is_active
+        timestamptz created_at
+    }
+
+    USER_ROLES {
+        uuid id PK
+        uuid user_id FK
+        varchar role "CUSTOMER | OWNER | DRIVER | BIZ_* | ADMIN_* | PARTNER_API"
+        uuid company_id "NULLABLE"
+        timestamptz granted_at
+    }
+
+    VEHICLES {
+        uuid id PK
+        uuid owner_id FK "-> users.id"
+        varchar registration_no UK
+        varchar category_code
+        varchar body_type_code
+        integer capacity_kg
+        numeric capacity_m3
+        geography home_base_point "PostGIS Point(4326)"
+        varchar status "AVAILABLE | LISTED | BOOKED | ON_TRIP | AVAILABLE_FOR_RETURN_LOAD | UNDER_MAINTENANCE | INACTIVE"
+        boolean is_verified
+        bigint version
+        timestamptz updated_at
+    }
+
+    DRIVERS {
+        uuid id PK
+        uuid user_id FK "NULLABLE -> users.id"
+        uuid owner_id FK "-> users.id"
+        varchar full_name
+        varchar phone
+        varchar license_number UK
+        varchar kyc_status "PENDING | VERIFIED | REJECTED"
+        numeric rating
+        timestamptz created_at
+    }
+
+    VEHICLE_DRIVER_LINKS {
+        uuid id PK
+        uuid vehicle_id FK
+        uuid driver_id FK
+        date from_date
+        date to_date "NULLABLE"
+    }
+
+    LISTINGS {
+        uuid id PK
+        uuid owner_id FK "-> users.id"
+        uuid vehicle_id FK
+        uuid source_trip_id FK "NULLABLE for RETURN_LOAD"
+        uuid driver_id FK "NULLABLE"
+        varchar listing_type "REGULAR | RETURN_LOAD"
+        varchar load_type "FTL | PTL"
+        integer capacity_kg
+        numeric capacity_m3
+        integer remaining_kg
+        numeric remaining_m3
+        varchar price_model "PER_TRIP | PER_TON | PER_KM | PER_PACKAGE"
+        numeric price_amount
+        geography available_location "PostGIS Point(4326)"
+        timestamptz available_from
+        timestamptz available_until
+        varchar status "DRAFT | PENDING_REVIEW | ACTIVE | PAUSED | BOOKED | EXPIRED | DELETED"
+        bigint version
+    }
+
+    BOOKING_REQUESTS {
+        uuid id PK
+        uuid listing_id FK
+        uuid customer_id FK "-> users.id"
+        uuid company_id "NULLABLE"
+        varchar request_type "BOOKING | RETURN_PICKUP"
+        varchar booking_mode "INSTANT | SCHEDULED | RECURRING"
+        geography pickup_point "PostGIS Point(4326)"
+        integer qty_kg
+        numeric qty_m3
+        numeric offered_price
+        varchar status "PENDING_APPROVAL | REQUESTED | ON_HOLD | ACCEPTED | REJECTED | CANCELLED | EXPIRED | AUTO_DECLINED"
+        boolean hold_used
+        timestamptz hold_expires_at
+        timestamptz response_deadline
+        bigint version
+    }
+
+    SHIPMENTS {
+        uuid id PK
+        uuid booking_request_id FK
+        uuid customer_id FK
+        varchar status "CREATED | IN_PROGRESS | DELIVERED | COMPLETED | CANCELLED"
+        timestamptz created_at
+    }
+
+    TRIPS {
+        uuid id PK
+        uuid shipment_id FK
+        uuid vehicle_id FK
+        uuid driver_id FK
+        integer leg_no
+        varchar pickup_otp_hash
+        varchar delivery_otp_hash
+        varchar status "CREATED | DRIVER_ASSIGNED | EN_ROUTE_TO_PICKUP | ARRIVED_AT_PICKUP | PICKED_UP | IN_TRANSIT | ARRIVED_AT_DROP | DELIVERED | COMPLETED"
+        timestamptz started_at
+        timestamptz delivered_at
+    }
+
+    PODS {
+        uuid id PK
+        uuid trip_id FK,UK
+        varchar receiver_name
+        varchar signature_url
+        varchar remarks "OK | DAMAGED | SHORT | WET | TAMPERED"
+        geography pod_location "PostGIS Point(4326)"
+        timestamptz captured_at
+    }
+
+    LOCATION_PINGS {
+        timestamptz ts PK "TimescaleDB Hypertable"
+        uuid trip_id FK
+        uuid vehicle_id FK
+        double lat
+        double lng
+        numeric speed_kmh
+        numeric heading_deg
+        boolean is_mock
+        varchar source "DRIVER_APP | TELEMATICS"
+        integer battery
+    }
+
+    GEOFENCES {
+        uuid id PK
+        uuid trip_id FK
+        varchar fence_type "PICKUP | DROP"
+        geography center_point "PostGIS Point(4326)"
+        integer radius_m
+    }
+
+    TRACKING_ALERTS {
+        uuid id PK
+        uuid trip_id FK
+        uuid vehicle_id FK
+        varchar alert_type "DEVIATION | LONG_STOP | OVERSPEED | GPS_LOST | GEOFENCE_ENTER | GEOFENCE_EXIT"
+        jsonb metadata
+        timestamptz created_at
+    }
+
+    USERS ||--o{ USER_ROLES : "has roles"
+    USERS ||--o{ VEHICLES : "owns"
+    USERS ||--o{ DRIVERS : "employs"
+    USERS ||--o| DRIVERS : "is driver"
+    USERS ||--o{ LISTINGS : "publishes"
+    USERS ||--o{ BOOKING_REQUESTS : "requests"
+    VEHICLES ||--o{ VEHICLE_DRIVER_LINKS : "links"
+    DRIVERS ||--o{ VEHICLE_DRIVER_LINKS : "assigned"
+    VEHICLES ||--o{ LISTINGS : "listed in"
+    LISTINGS ||--o{ BOOKING_REQUESTS : "receives"
+    BOOKING_REQUESTS ||--o| SHIPMENTS : "creates"
+    SHIPMENTS ||--o{ TRIPS : "executes legs"
+    VEHICLES ||--o{ TRIPS : "fulfills"
+    DRIVERS ||--o{ TRIPS : "drives"
+    TRIPS ||--o| PODS : "confirmed by"
+    TRIPS ||--o{ LOCATION_PINGS : "streams"
+    TRIPS ||--o{ GEOFENCES : "monitored by"
+    TRIPS ||--o{ TRACKING_ALERTS : "raises"

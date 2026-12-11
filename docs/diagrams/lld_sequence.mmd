@@ -1,0 +1,104 @@
+sequenceDiagram
+    autonumber
+    actor Owner as Vehicle Owner (Web)
+    actor Customer as Customer (React + Leaflet)
+    actor Driver as Driver App (Mobile)
+    participant API as Spring Boot Modulith (M01-M10)
+    participant Quartz as Quartz Scheduler
+    participant Track as M11 Tracking Service
+    participant PG as PostgreSQL + PostGIS + TimescaleDB
+    participant Redis as Redis (Live Loc + Cache)
+    participant Kafka as Apache Kafka
+    participant OSRM as OSRM Routing Engine
+
+    %% 1. Owner Creates Listing (M06)
+    rect rgb(248, 249, 250)
+        Note over Owner, PG: Phase 1: Owner Publishes Vehicle Listing (M06)
+        Owner->>API: POST /api/v1/listings {vehicleId, loadType: FTL, capacity_kg, price}
+        API->>PG: INSERT INTO listings (status='ACTIVE', remaining_kg=capacity_kg)
+        API->>PG: UPDATE vehicles SET status='LISTED'
+        API->>Kafka: Publish ListingPublishedEvent (EVT-05)
+        API-->>Owner: 201 Created (listingId, status='ACTIVE')
+    end
+
+    %% 2. Customer Searches & Sends Booking Request (M06, M08)
+    rect rgb(235, 245, 255)
+        Note over Customer, OSRM: Phase 2: PostGIS Search, OSRM Quote & Booking Request (M06, M08)
+        Customer->>API: GET /api/v1/listings/search?lat=...&lng=...&qty_kg=500
+        API->>PG: PostGIS ST_DWithin + remaining_kg >= 500 + status='ACTIVE'
+        API->>OSRM: GET /route/v1/driving/{pickup};{drop}
+        OSRM-->>API: distance_km, duration_min
+        API-->>Customer: 200 OK (matching listings + OSRM distance)
+
+        Customer->>API: POST /api/v1/listings/{id}/requests {qty_kg, offered_price, booking_mode}
+        API->>PG: INSERT INTO booking_requests (status='REQUESTED', response_deadline=now+CFG01)
+        API->>Quartz: Schedule ResponseWindowExpiryJob (JOB-03)
+        API->>Kafka: Publish RequestCreatedEvent (EVT-09)
+        API-->>Customer: 201 Created (requestId, status='REQUESTED')
+    end
+
+    %% 3. Owner Hold (30m) & Atomic Accept (M08, M10)
+    rect rgb(255, 243, 230)
+        Note over Owner, PG: Phase 3: Optional 30-Min Hold & Atomic Accept with FOR UPDATE + @Version (M08, M10)
+        opt Owner Needs Time ("Will Be Back Soon")
+            Owner->>API: POST /api/v1/requests/{id}/hold
+            API->>PG: UPDATE booking_requests SET status='ON_HOLD', hold_used=true, hold_expires_at=now+30m
+            API->>Quartz: Cancel JOB-03, Schedule HoldReminderJob (JOB-01) & HoldExpiryJob (JOB-02)
+            API-->>Owner: 200 OK (ON_HOLD until +30m)
+        end
+
+        Owner->>API: POST /api/v1/requests/{id}/accept {driverId}
+        API->>PG: BEGIN TRANSACTION
+        API->>PG: SELECT * FROM booking_requests WHERE id=? FOR UPDATE
+        API->>PG: SELECT * FROM listings WHERE id=? FOR UPDATE (checks @Version)
+        alt Concurrent Modification / Insufficient Remaining Capacity
+            API->>PG: ROLLBACK
+            API-->>Owner: 409 Conflict (OptimisticLockingFailure / ERR-REQ-INVALID_STATE)
+        else Valid State (REQUESTED or ON_HOLD)
+            API->>PG: UPDATE booking_requests SET status='ACCEPTED'
+            API->>PG: FTL -> remaining_kg=0, listings.status='BOOKED', auto-decline competing requests
+            API->>PG: UPDATE vehicles SET status='BOOKED'
+            API->>PG: INSERT shipments + trips (status='DRIVER_ASSIGNED', pickup_otp_hash, delivery_otp_hash)
+            API->>PG: COMMIT
+            API->>Quartz: Cancel JOB-01/02/03, Schedule DriverAssignmentAckTimeoutJob (JOB-20)
+            API->>Kafka: Publish RequestAcceptedEvent (EVT-11) & TripCreatedEvent (EVT-16)
+            API-->>Owner: 200 OK (tripId, status='DRIVER_ASSIGNED')
+        end
+    end
+
+    %% 4. Driver Batch GPS Pings -> Redis + Kafka + TimescaleDB + STOMP (M11)
+    rect rgb(232, 248, 240)
+        Note over Customer, Track: Phase 4: Real-Time GPS Tracking via REST Batch + STOMP (M11, <= 2s)
+        Driver->>API: POST /api/v1/trips/{tripId}/pickup/confirm (Pickup OTP + Photos)
+        API->>PG: UPDATE trips SET status='PICKED_UP' -> 'IN_TRANSIT' & vehicles SET status='ON_TRIP'
+
+        loop Every 2-5s while IN_TRANSIT
+            Driver->>Track: POST /api/v1/tracking/trips/{tripId}/pings [{ts, lat, lng, speed, isMock, battery}]
+            Track->>Redis: SET veh:{vehicleId}:loc (latest point)
+            Track->>Kafka: Publish LocationUpdatedEvent (EVT-30)
+            Track-->>Customer: STOMP /topic/trip/{tripId}/location -> Animate Leaflet Marker (<= 2s)
+            Track-->>Owner: STOMP /topic/fleet/{ownerId} -> Update Fleet Map
+            Track--)PG: Batch INSERT INTO location_pings (TimescaleDB Hypertable)
+        end
+    end
+
+    %% 5. Delivery OTP + POD + Return-Load Prompt (M10, M09)
+    rect rgb(245, 238, 255)
+        Note over Owner, PG: Phase 5: Delivery OTP, POD & Return-Load Auto-Prompt (M10, M09)
+        Driver->>API: POST /api/v1/trips/{tripId}/pod {deliveryOtp, receiverName, signatureUrl, remarks}
+        API->>PG: Verify delivery_otp_hash + INSERT INTO pods
+        API->>PG: UPDATE trips SET status='DELIVERED' & vehicles SET status='AVAILABLE_FOR_RETURN_LOAD'
+        API->>Kafka: Publish TripDeliveredEvent (EVT-20)
+        API-->>Driver: 200 OK (DELIVERED)
+
+        API-->>Owner: Push Prompt: Publish Return Load from Drop Location?
+        Owner->>API: POST /api/v1/trips/{tripId}/return-load {answer: YES, price_amount}
+        alt answer == YES
+            API->>PG: INSERT INTO listings (listing_type='RETURN_LOAD', source_trip_id=tripId, status='ACTIVE')
+            API->>PG: UPDATE vehicles SET status='LISTED'
+            API-->>Owner: 201 Created (Return-Load Listing ACTIVE)
+        else answer == NO
+            API->>PG: UPDATE vehicles SET status='AVAILABLE'
+            API-->>Owner: 200 OK (Vehicle AVAILABLE)
+        end
+    end
