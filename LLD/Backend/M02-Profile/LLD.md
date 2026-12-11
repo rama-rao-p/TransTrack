@@ -41,6 +41,11 @@
 1. Grievance officer details from T-content_pages (LC-11).
 2. Legal texts stored per language (LC-12).
 
+### 2.6 Owner-Driver Self-Mode ("I drive this vehicle myself")
+1. An authenticated `OWNER` can enable **"I drive this vehicle myself"** without creating a second phone account (`users.phone` stays strictly `UNIQUE`).
+2. Reuses the same `users` row, grants `DRIVER` alongside `OWNER` in `user_roles`, creates the 1:1 `drivers` profile (if not already present), and creates an `ACTIVE` self-relationship (`is_self_driver = TRUE`) in `owner_driver_relationships`.
+3. Driver KYC (`DL` verification) is still required before active trip dispatch.
+
 ---
 
 ## 3. Class Diagram

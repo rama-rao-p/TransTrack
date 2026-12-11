@@ -34,7 +34,7 @@ DRAFT → PENDING_REVIEW (first listing / flagged) → ACTIVE ⇄ PAUSED → BOO
 ```
 
 ### 2.3 Business Rules
-1. Publishing needs verified owner + verified vehicle (FR-104), else ERR-LST-VEHICLE_NOT_VERIFIED
+1. **6-Point Owner Availability Gate (FR-104):** Newly registered vehicles start as `UNAVAILABLE` and are hidden from Customers. Publishing or activating a listing (`Make Available`) checks all 6 requirements—(a) **RC, Insurance, Permit, Fitness, and PUC** are `APPROVED` and valid, (b) an **`ACTIVE` Driver** is linked (`vehicle_driver_links`), (c) **Driver KYC is `APPROVED`** (not `SUSPENDED` or `EXPIRED`), (d) **current vehicle location** is set, (e) **`FTL`/`PTL`** is selected, and (f) **freight rate and capacity** are configured—returning exact `missingRequirements[]` if any check fails. On **Unavailable** toggle: blocks transition for `FTL` if `BOOKED`/`ON_TRIP` (and hides `FTL` once `BOOKED`); for `PTL`, pauses new bookings (`PAUSED`) while allowing existing shipments to finish. On document expiry (`JOB-08`), marks document `EXPIRED`, sets `vehicles.is_verified = FALSE`, and pauses active listings until renewed documents are approved.
 2. Materials: ≥ 1 from MATERIAL_TYPE (FR-92). Quantity > 0 and ≤ vehicle capacity (FR-93, FR-189)
 3. PTL: `remaining_*` reduced when request accepted, stays ACTIVE until 0 (FR-94)
 4. `available_until` > `available_from`. JOB-04 expires listings at `available_until` (FR-103)

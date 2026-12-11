@@ -18,16 +18,36 @@
 
 ## 2. Business Rules
 
-### 2.1 Vehicle Rules
-1. Vehicle number is **unique across the platform** (fraud rule FR-165). Duplicate → admin review.
-2. Category (FR-13) and body type from master data (M05). Capacity in kg and m³.
-3. Vehicle status (FR-15): `AVAILABLE, LISTED, BOOKED, ON_TRIP, AVAILABLE_FOR_RETURN_LOAD, UNDER_MAINTENANCE, INACTIVE`
-4. Status changes come **only from domain events** (listing published, request accepted, trip started/delivered), except manual Maintenance/Inactive.
-5. Vehicle cannot be deactivated while `BOOKED` or `ON_TRIP`.
+### 2.1 Vehicle Onboarding, 6-Point Availability Validation & Race-Condition Rules
+1. **Strict `ADMIN_OPS` Onboarding:** Only `ADMIN_OPS` (created by `ADMIN_SUPER`) registers Vehicles (`POST /api/v1/admin/ops/vehicles`) under an onboarded `OWNER` and uploads all 5 compliance documents (**RC, Insurance, Permit, Fitness, PUC**) to MinIO. `ADMIN_SUPER` does not add or approve vehicles.
+2. **Unique Registration:** Vehicle number is **unique across the platform** (FR-165). Category (FR-13) and body type come from Master Data (`M05`); capacity in kg and m³ (`> 0`).
+3. **Initial State:** Newly registered vehicles always start as `status = 'UNAVAILABLE'` (hidden from Customers).
+4. **6-Point Vehicle Availability Validation (`Make Available`):** When the owning `OWNER` clicks **Make Available** (`PATCH /api/v1/vehicles/{vehicleId}/availability`), the backend rechecks under `@Transactional` + `@Version`:
+   - **RC, Insurance, Permit, Fitness, and PUC** are `APPROVED` and non-expired (`expires_at >= CURRENT_DATE`).
+   - **Active Driver** is linked to the vehicle (`vehicle_driver_links.status = 'ACTIVE'` backed by `owner_driver_relationships.status = 'ACTIVE'`).
+   - **Driver KYC** is `APPROVED` (not `SUSPENDED` / `EXPIRED`) with valid non-expired `license_expiry`.
+   - **Current vehicle location** (`availableLocation`) is available.
+   - **`FTL` / `PTL` selection** is provided.
+   - **Freight rate and capacity** (`priceModel`, `priceAmount`, `capacityKg`, `capacityM3`) are configured.
+   If all 6 checks pass, the backend publishes or activates the Customer listing (`ACTIVE`); otherwise it returns `422 Unprocessable Entity` with a structured **`missingRequirements[]`** list detailing every unmet item.
+5. **Booking & Availability Race-Condition Handling (`FTL` vs `PTL`):**
+   - Uses `@Transactional`, row locks (`SELECT ... FOR UPDATE`), and JPA `@Version`, **rechecking vehicle & listing status before every critical transition**.
+   - **For `FTL`:** Blocks `UNAVAILABLE` transition while `BOOKED` or `ON_TRIP` (`409 ERR-FLT-VEHICLE_IN_USE`), and hides the `FTL` listing automatically once `BOOKED`.
+   - **For `PTL`:** When active partial shipments exist, toggling `Unavailable` **pauses new bookings** (`listings.status = 'PAUSED'`) while allowing existing accepted shipments/trips to finish cleanly.
 
-### 2.2 Driver Rules
-1. **Driver invite**: owner enters driver's phone → SMS invite → driver logs in to Driver App and completes KYC.
-2. Driver linked to vehicle via T-vehicle_driver_links.
+### 2.2 Driver Onboarding, Multi-Owner Consent & Assignment Rules (12 Core Invariants)
+1. **`users.phone` UNIQUE:** Never create duplicate user accounts.
+2. **New Phone Number:** When `OWNER` adds a driver whose phone does not exist in `users`, transactionally create `users` + `DRIVER` in `user_roles` + 1:1 `drivers` (Driver Profile) + `owner_driver_relationships`.
+3. **Existing Phone Number:** When the phone already exists in `users`, do not create a duplicate user; send an OTP / Driver App invitation (`owner_driver_relationships.status = 'INVITED'`).
+4. **Explicit Driver Consent:** Link the Driver to a new Owner (`status = 'ACTIVE'`) **only after explicit Driver acceptance** via OTP / Driver App.
+5. **Owner-Driver ("I drive this vehicle myself"):** Reuses the Owner's same `users` account (`OWNER` + `DRIVER` roles), ensures 1:1 `drivers` profile exists, and creates an `ACTIVE` self-relationship (`is_self_driver = TRUE`).
+6. **Multiple Owners Supported:** One Driver (`drivers` profile) can work with **multiple Owners** through separate accepted rows in `owner_driver_relationships` (`UNIQUE (owner_id, driver_id)`).
+7. **Active Trip Check:** Block new relationship activation (and block vehicle assignment) if the Driver is currently `ON_TRIP` for another Owner.
+8. **Vehicle Assignment Eligibility:** Allow assignment in `vehicle_driver_links` **only** when `owner_driver_relationships.status = 'ACTIVE'` for the caller `owner_id` AND the Driver is eligible (valid non-expired DL, not `ON_TRIP`).
+9. **Mandatory KYC Gate:** Driver must complete KYC (`drivers.kyc_status = 'VERIFIED'`) before trip/active listing assignment.
+10. **4-Table Normalized Schema:** Separate records for `users` (Account), `drivers` (1:1 Driver Profile), `owner_driver_relationships` (M:N Owner-Driver Relationship), and `vehicle_driver_links` (Vehicle-Driver Assignment).
+11. **Strict Owner Security Isolation:** Owners are strictly prevented from reading, modifying, or transferring another Owner's `owner_driver_relationships` or `vehicle_driver_links` (`owner_id == currentUser.id`).
+12. **Concurrency & Locking:** Use `@Transactional`, `SELECT ... FOR UPDATE` on `drivers` and `vehicles`, JPA `@Version`, and partial unique indexes (`WHERE status = 'ACTIVE'`) on `vehicle_driver_links(vehicle_id)` and `vehicle_driver_links(driver_id)` to prevent duplicate or simultaneous assignments.
 
 ### 2.3 Bulk Upload (W17)
 1. Excel template → async job (T-bulk_jobs) → result file with row errors.
@@ -95,31 +115,69 @@ com.transtrack.core.fleet/
 
 ## 4. API Specifications
 
-### 4.1 API-FLT-01: List/Create Vehicles
+### 4.1 API-FLT-01: List Owner Vehicles / Admin Ops Add Vehicle
 ```yaml
 api_id: API-FLT-01
-name: List / Add Vehicles
-method: GET/POST
-path: /api/v1/vehicles
-roles: [OWNER]
+name: Admin Ops Register Vehicle & Docs / Owner List Vehicles
+method: GET (/api/v1/vehicles [OWNER]) / POST (/api/v1/admin/ops/vehicles [ADMIN_OPS])
+roles: [ADMIN_OPS for POST, OWNER for GET]
 headers: { Authorization: Bearer <jwt>, Idempotency-Key: <uuid> (POST) }
-request_body (POST):
+request_body (POST by ADMIN_OPS):
+  ownerId: uuid (required, onboarded OWNER)
   regNumber: string (required, unique)
-  category: enum [TWO_WHEELER, MINI_TRUCK, PICKUP, LCV, HCV, TRAILER, CONTAINER]
-  bodyType: enum [OPEN, CLOSED, CONTAINER, REFRIGERATED]
+  category: string (master data code)
+  bodyType: string (master data code)
   capacityKg: integer (required, > 0)
   capacityM3: number (required, > 0)
-  photos: array of fileId (optional)
+  homeBaseLat: number (required)
+  homeBaseLng: number (required)
+  complianceDocFileIds: array of uuid (RC, INSURANCE, PERMIT, FITNESS, PUC in MinIO)
 validations:
+  - caller has ADMIN_OPS role (ADMIN_SUPER and OWNER cannot call POST)
   - regNumber unique across platform (ERR-FLT-DUPLICATE_VEHICLE)
-  - category, bodyType valid master data
-  - owner verified (M03 gate)
+  - required compliance documents attached
 effects:
-  - create Vehicle with status=AVAILABLE
-  - if photos: link files
-response_200: GET: { vehicles: [...] } / POST: { vehicleId, status: AVAILABLE, serverTime }
-errors: [ERR-FLT-DUPLICATE_VEHICLE, ERR-VALIDATION, ERR-KYC-NOT_VERIFIED]
+  - create Vehicle with status=UNAVAILABLE, is_verified=TRUE, created_by_ops_id=caller
+  - link compliance documents in kyc_documents
+response_200: GET: { vehicles: [...] } / POST: { vehicleId, status: UNAVAILABLE, isVerified: true, serverTime }
+errors: [ERR-FLT-DUPLICATE_VEHICLE, ERR-VALIDATION, ERR-AUTH-ROLE_NOT_ALLOWED]
 requirements: [FR-12]
+```
+
+### 4.1b API-FLT-01B: Owner Toggle Vehicle Available / Unavailable
+```yaml
+api_id: API-FLT-01B
+name: Toggle Vehicle Availability for Customers (6-Point Validation)
+method: PATCH
+path: /api/v1/vehicles/{vehicleId}/availability
+roles: [OWNER]
+headers: { Authorization: Bearer <jwt>, Idempotency-Key: <uuid> }
+request_body:
+  available: boolean (required)
+  loadType: enum [FTL, PTL] (required when available=true)
+  priceModel: enum [PER_TRIP, PER_TON, PER_KM, PER_PACKAGE] (required when available=true)
+  priceAmount: number (required when available=true)
+  capacityKg: integer (optional, defaults to vehicle.capacity_kg)
+  capacityM3: number (optional, defaults to vehicle.capacity_m3)
+  availableLocation: { lat, lng } (required when available=true)
+validations:
+  - vehicle.owner_id == caller
+  - recheck status under SELECT ... FOR UPDATE + @Version
+  - if available=true (6-point check, returns all missingRequirements[] on 422):
+      1. RC, INSURANCE, PERMIT, FITNESS, PUC are APPROVED and non-expired
+      2. ACTIVE driver linked in vehicle_driver_links (with ACTIVE owner_driver_relationships)
+      3. Driver KYC is APPROVED (not SUSPENDED/EXPIRED) and license_expiry > today
+      4. availableLocation provided
+      5. loadType (FTL/PTL) provided
+      6. priceModel, priceAmount, and capacities configured
+  - if available=false:
+      - FTL: reject with 409 ERR-FLT-VEHICLE_IN_USE if status in [BOOKED, ON_TRIP]
+      - PTL: pause active listing (PAUSED) to stop new bookings while allowing existing shipments to finish
+effects:
+  - transition UNAVAILABLE <-> AVAILABLE/LISTED and publish/activate or pause M06 Customer listing
+response_200: { vehicleId, status, listingStatus, visibleToCustomers: boolean, serverTime }
+response_422: { code: "ERR-FLT-AVAILABILITY_REQUIREMENTS_MISSING", message: "...", missingRequirements: ["FITNESS_EXPIRED", "DRIVER_KYC_NOT_APPROVED", ...], traceId: "..." }
+errors: [ERR-ACCESS-NOT_OWNER, ERR-FLT-AVAILABILITY_REQUIREMENTS_MISSING, ERR-FLT-VEHICLE_IN_USE]
 ```
 
 ### 4.2 API-FLT-02: View/Edit/Deactivate Vehicle
@@ -149,48 +207,54 @@ errors: [ERR-FLT-VEHICLE_IN_USE, ERR-ACCESS-NOT_OWNER, ERR-VALIDATION]
 requirements: [FR-12]
 ```
 
-### 4.3 API-FLT-03: List/Invite Drivers
+### 4.3 API-FLT-03: Owner Create / Invite Driver & Accept Relationship
 ```yaml
 api_id: API-FLT-03
-name: List / Invite Drivers
-method: GET/POST
-path: /api/v1/drivers
-roles: [OWNER]
+name: Owner Create/Invite Driver & Driver Consent Acceptance
+method: GET (/api/v1/drivers [OWNER]) / POST (/api/v1/drivers [OWNER]) / POST (/api/v1/drivers/relationships/{id}/accept [DRIVER])
+roles: [OWNER, DRIVER]
 headers: { Authorization: Bearer <jwt>, Idempotency-Key: <uuid> (POST) }
-request_body (POST):
-  phone: string (required, E.164)
-  name: string (optional)
+request_body (POST /api/v1/drivers):
+  selfDriver: boolean (optional, "I drive this vehicle myself")
+  phone: string (required unless selfDriver=true; users.phone UNIQUE enforced)
+  fullName: string (required for new phone)
+  licenseNumber: string (required if driver profile does not yet exist, unique)
+  licenseExpiry: date (optional)
 validations:
-  - phone not already registered as driver for this owner
-  - if phone exists as user → link, else send SMS invite
+  - OWNER isolation: GET only returns drivers linked in owner_driver_relationships for caller owner_id
+  - no duplicate (owner_id, driver_id) relationship
+  - when accepting relationship: block with 409 ERR-FLT-DRIVER_ON_TRIP if driver is currently ON_TRIP for another Owner
 effects:
-  - create Driver record (if new) with verified=false
-  - send SMS invite with deep link to Driver App
-response_200: GET: { drivers: [...] } / POST: { driverId, invited: boolean, serverTime }
-errors: [ERR-VALIDATION]
+  - if selfDriver=true: reuse caller's User account, add DRIVER in user_roles, ensure 1:1 drivers profile, create ACTIVE owner_driver_relationships (is_self_driver=true)
+  - if new phone: create User + DRIVER role + 1:1 drivers profile + owner_driver_relationships (INVITED -> consent OTP/App)
+  - if existing phone: do NOT duplicate User; ensure 1:1 drivers profile (or create on accept), create owner_driver_relationships (status=INVITED), send OTP/Driver App invite; transition to ACTIVE only after explicit Driver acceptance
+response_200: GET: { drivers: [...] } / POST: { driverId, relationshipId, relationshipStatus, serverTime }
+errors: [ERR-VALIDATION, ERR-FLT-LICENSE_EXISTS, ERR-FLT-DRIVER_ON_TRIP, ERR-ACCESS-NOT_OWNER]
 requirements: [FR-14]
 ```
 
-### 4.4 API-FLT-04: Link Driver to Vehicle
+### 4.4 API-FLT-04: Assign Driver to Vehicle
 ```yaml
 api_id: API-FLT-04
-name: Link Driver to Vehicle
-method: PUT
-path: /api/v1/vehicles/{vehicleId}/driver
+name: Assign Driver to Vehicle (Concurrency-Locked)
+method: POST
+path: /api/v1/vehicles/{vehicleId}/driver-links
 roles: [OWNER]
 headers: { Authorization: Bearer <jwt>, Idempotency-Key: <uuid> }
 request_body:
   driverId: uuid (required)
-  from: date (required)
-  to: date (optional)
+  fromDate: date (required)
+  toDate: date (optional)
 validations:
-  - vehicle belongs to caller
-  - driver belongs to caller
-  - driver verified (FR-11) or status=INVITED
+  - vehicle.owner_id == caller (strict Owner isolation)
+  - owner_driver_relationships(caller, driverId) exists AND status == 'ACTIVE' (else 403/422)
+  - drivers.kyc_status == 'VERIFIED' AND non-expired license (else 422 ERR-KYC-NOT_VERIFIED)
+  - driver is not ON_TRIP or ACTIVE on another vehicle (SELECT ... FOR UPDATE + partial UNIQUE index WHERE status='ACTIVE')
 effects:
-  - create/update T-vehicle_driver_links
-response_200: { linkId, vehicleId, driverId, from, to, serverTime }
-errors: [ERR-ACCESS-NOT_OWNER, ERR-KYC-NOT_VERIFIED, ERR-VALIDATION]
+  - transactionally lock vehicle & driver rows (SELECT ... FOR UPDATE + @Version)
+  - insert ACTIVE row into vehicle_driver_links (owner_id=caller, relationship_id)
+response_200: { linkId, vehicleId, driverId, status: ACTIVE, fromDate, toDate, serverTime }
+errors: [ERR-ACCESS-NOT_OWNER, ERR-KYC-NOT_VERIFIED, ERR-FLT-DRIVER_IN_USE, ERR-FLT-VEHICLE_IN_USE, ERR-VALIDATION]
 requirements: [FR-14]
 ```
 
@@ -271,53 +335,60 @@ requirements: [FR-16]
 ## 5. Database Schema (DDL)
 
 ```sql
--- V13__fleet_vehicles.sql
+-- Aligned with V002__fleet_drivers_vehicles.sql (4-Table Normalized Driver & Fleet Design)
+CREATE TABLE drivers (
+    id                  uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id             uuid NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+    license_number      varchar(50) NOT NULL UNIQUE,
+    license_expiry      date,
+    kyc_status          varchar(20) NOT NULL DEFAULT 'PENDING',
+    rating              numeric(3,2) NOT NULL DEFAULT 5.00,
+    version             bigint NOT NULL DEFAULT 0,
+    created_at          timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE owner_driver_relationships (
+    id                  uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    owner_id            uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    driver_id           uuid NOT NULL REFERENCES drivers(id) ON DELETE CASCADE,
+    is_self_driver      boolean NOT NULL DEFAULT false,
+    status              varchar(20) NOT NULL DEFAULT 'INVITED', -- INVITED | ACTIVE | SUSPENDED | ENDED
+    invited_at          timestamptz NOT NULL DEFAULT now(),
+    accepted_at         timestamptz,
+    ended_at            timestamptz,
+    version             bigint NOT NULL DEFAULT 0,
+    UNIQUE (owner_id, driver_id)
+);
+
 CREATE TABLE vehicles (
     id                  uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     owner_id            uuid NOT NULL REFERENCES users(id),
-    reg_number          varchar(20) NOT NULL UNIQUE,
-    category            varchar(20) NOT NULL,
-    body_type           varchar(20) NOT NULL,
-    capacity_kg         integer NOT NULL,
-    capacity_m3         numeric(10,2) NOT NULL,
-    status              varchar(30) NOT NULL DEFAULT 'AVAILABLE',
-    verified            boolean NOT NULL DEFAULT false,
-    home_base_point     geography(Point, 4326),
-    version             integer NOT NULL DEFAULT 0,
-    created_at          timestamptz NOT NULL DEFAULT now(),
-    updated_at          timestamptz NOT NULL DEFAULT now(),
-    created_by          uuid,
-    updated_by          uuid
-);
-CREATE UNIQUE INDEX ux_vehicles_reg ON vehicles(reg_number);
-CREATE INDEX ix_vehicles_owner ON vehicles(owner_id);
-CREATE INDEX ix_vehicles_status ON vehicles(status);
-
--- V14__fleet_drivers.sql
-CREATE TABLE drivers (
-    id                  uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id             uuid REFERENCES users(id),  -- null if invited but not registered
-    owner_id            uuid NOT NULL REFERENCES users(id),
-    dl_class            varchar(10),
-    verified            boolean NOT NULL DEFAULT false,
-    emergency_contact   jsonb,
-    version             integer NOT NULL DEFAULT 0,
-    created_at          timestamptz NOT NULL DEFAULT now(),
+    created_by_ops_id   uuid REFERENCES users(id),
+    registration_no     varchar(30) NOT NULL UNIQUE,
+    category_code       varchar(40) NOT NULL,
+    body_type_code      varchar(40) NOT NULL,
+    capacity_kg         integer NOT NULL CHECK (capacity_kg > 0),
+    capacity_m3         numeric(8,2) NOT NULL CHECK (capacity_m3 > 0),
+    home_base_point     geography(Point, 4326) NOT NULL,
+    status              varchar(35) NOT NULL DEFAULT 'UNAVAILABLE',
+    is_verified         boolean NOT NULL DEFAULT true,
+    version             bigint NOT NULL DEFAULT 0,
     updated_at          timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX ix_drivers_owner ON drivers(owner_id);
-CREATE INDEX ix_drivers_user ON drivers(user_id);
 
--- V15__fleet_vehicle_driver_links.sql
 CREATE TABLE vehicle_driver_links (
     id                  uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    vehicle_id          uuid NOT NULL REFERENCES vehicles(id),
-    driver_id           uuid NOT NULL REFERENCES drivers(id),
+    vehicle_id          uuid NOT NULL REFERENCES vehicles(id) ON DELETE CASCADE,
+    driver_id           uuid NOT NULL REFERENCES drivers(id) ON DELETE CASCADE,
+    owner_id            uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    relationship_id     uuid NOT NULL REFERENCES owner_driver_relationships(id),
+    status              varchar(20) NOT NULL DEFAULT 'ACTIVE', -- ACTIVE | ENDED
     from_date           date NOT NULL,
     to_date             date,
-    version             integer NOT NULL DEFAULT 0,
-    created_at          timestamptz NOT NULL DEFAULT now(),
-    updated_at          timestamptz NOT NULL DEFAULT now()
+    version             bigint NOT NULL DEFAULT 0
+);
+CREATE UNIQUE INDEX ux_vehicle_driver_links_active_vehicle ON vehicle_driver_links(vehicle_id) WHERE status = 'ACTIVE';
+CREATE UNIQUE INDEX ux_vehicle_driver_links_active_driver ON vehicle_driver_links(driver_id) WHERE status = 'ACTIVE';
 );
 CREATE INDEX ix_vdl_vehicle ON vehicle_driver_links(vehicle_id);
 CREATE INDEX ix_vdl_driver ON vehicle_driver_links(driver_id);

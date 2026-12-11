@@ -19,13 +19,14 @@ erDiagram
     VEHICLES {
         uuid id PK
         uuid owner_id FK "-> users.id"
+        uuid created_by_ops_id FK "-> users.id (ADMIN_OPS)"
         varchar registration_no UK
         varchar category_code
         varchar body_type_code
         integer capacity_kg
         numeric capacity_m3
         geography home_base_point "PostGIS Point(4326)"
-        varchar status "AVAILABLE | LISTED | BOOKED | ON_TRIP | AVAILABLE_FOR_RETURN_LOAD | UNDER_MAINTENANCE | INACTIVE"
+        varchar status "UNAVAILABLE | AVAILABLE | LISTED | BOOKED | ON_TRIP | AVAILABLE_FOR_RETURN_LOAD | UNDER_MAINTENANCE | INACTIVE"
         boolean is_verified
         bigint version
         timestamptz updated_at
@@ -33,22 +34,37 @@ erDiagram
 
     DRIVERS {
         uuid id PK
-        uuid user_id FK "NULLABLE -> users.id"
-        uuid owner_id FK "-> users.id"
-        varchar full_name
-        varchar phone
+        uuid user_id FK,UK "NOT NULL -> users.id (1:1 Driver Profile)"
         varchar license_number UK
-        varchar kyc_status "PENDING | VERIFIED | REJECTED"
+        date license_expiry "NOT NULL"
+        varchar kyc_status "PENDING | APPROVED | REJECTED | SUSPENDED | EXPIRED"
         numeric rating
+        bigint version
         timestamptz created_at
+    }
+
+    OWNER_DRIVER_RELATIONSHIPS {
+        uuid id PK
+        uuid owner_id FK "-> users.id"
+        uuid driver_id FK "-> drivers.id"
+        boolean is_self_driver
+        varchar status "INVITED | ACTIVE | SUSPENDED | ENDED"
+        timestamptz invited_at
+        timestamptz accepted_at
+        timestamptz ended_at
+        bigint version
     }
 
     VEHICLE_DRIVER_LINKS {
         uuid id PK
         uuid vehicle_id FK
         uuid driver_id FK
+        uuid owner_id FK "-> users.id"
+        uuid relationship_id FK "-> owner_driver_relationships.id"
+        varchar status "ACTIVE | ENDED"
         date from_date
         date to_date "NULLABLE"
+        bigint version
     }
 
     LISTINGS {
@@ -153,12 +169,14 @@ erDiagram
 
     USERS ||--o{ USER_ROLES : "has roles"
     USERS ||--o{ VEHICLES : "owns"
-    USERS ||--o{ DRIVERS : "employs"
-    USERS ||--o| DRIVERS : "is driver"
+    USERS ||--o| DRIVERS : "has driver profile"
+    USERS ||--o{ OWNER_DRIVER_RELATIONSHIPS : "owner contracts"
+    DRIVERS ||--o{ OWNER_DRIVER_RELATIONSHIPS : "works with owners"
+    OWNER_DRIVER_RELATIONSHIPS ||--o{ VEHICLE_DRIVER_LINKS : "authorizes assignment"
     USERS ||--o{ LISTINGS : "publishes"
     USERS ||--o{ BOOKING_REQUESTS : "requests"
-    VEHICLES ||--o{ VEHICLE_DRIVER_LINKS : "links"
-    DRIVERS ||--o{ VEHICLE_DRIVER_LINKS : "assigned"
+    VEHICLES ||--o{ VEHICLE_DRIVER_LINKS : "assigned to"
+    DRIVERS ||--o{ VEHICLE_DRIVER_LINKS : "operates"
     VEHICLES ||--o{ LISTINGS : "listed in"
     LISTINGS ||--o{ BOOKING_REQUESTS : "receives"
     BOOKING_REQUESTS ||--o| SHIPMENTS : "creates"

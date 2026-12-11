@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: transtrack-core
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/transtrack}
+    username: ${DB_USERNAME:transtrack}
+    password: ${DB_PASSWORD:transtrack}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+
+transtrack:
+  otp:
+    length: 6
+    ttl-minutes: 5
+    max-per-window: 5
+    rate-limit-window-minutes: 60
+    cooldown-seconds: 30
+    hmac-secret: ${OTP_HMAC_SECRET:dev-only-change-me-in-production-32bytes}
+    ntfy:
+      enabled: ${NTFY_ENABLED:false}
+      base-url: ${NTFY_BASE_URL:https://ntfy.sh}
+      topic: ${NTFY_TOPIC:}
+      access-token: ${NTFY_ACCESS_TOKEN:}

@@ -27,12 +27,17 @@
 | Owner | ID_PROOF, PAN, GST (optional), BANK_PROOF |
 | Vehicle | RC, INSURANCE, PERMIT, FITNESS, PUC |
 
-### 2.2 Verification Flow
-1. Auto-verify through adapters where possible:
-   - VAHAN for RC
-   - SARATHI for DL
-   - DigiLocker for ID
-2. Otherwise → manual review queue (WS-ADM-05)
+### 2.2 Role-Separated Onboarding & Driver License Verification Flow
+1. **`ADMIN_SUPER` Boundary:** `ADMIN_SUPER` provisions `ADMIN_OPS` users and does **not** onboard or approve vehicles.
+2. **Owner & Vehicle Onboarding by `ADMIN_OPS`:**
+   - `ADMIN_OPS` onboards **Vehicle Owners (`OWNER`)** and uploads Owner KYC documents (`ID_PROOF`, `PAN`, `GST`, `BANK_PROOF`) to private MinIO storage.
+   - `ADMIN_OPS` registers **Vehicles** under that Owner and uploads all 5 required compliance documents (`RC`, `INSURANCE`, `PERMIT`, `FITNESS`, `PUC`) to MinIO (`vehicles.is_verified = TRUE`, initial `vehicles.status = 'UNAVAILABLE'`).
+3. **Driver License Verification (SARATHI First -> `ADMIN_OPS` Fallback):**
+   - `OWNER` enters Driver details and sends an invitation (`M04`).
+   - Driver uploads **DL photo**, **unique `license_number`**, and **valid `license_expiry` date** (`> CURRENT_DATE`), stored securely in private **MinIO**.
+   - System attempts automated verification via **SARATHI API** where available (`AUTO_VERIFIED` -> `APPROVED`); otherwise routes the submission to **`ADMIN_OPS` for manual verification**.
+   - Only **`APPROVED` and non-expired** Drivers can receive trips or be assigned for active dispatch.
+   - Admin (`ADMIN_OPS` / `ADMIN_SUPER`) can **suspend a Driver (`drivers.kyc_status = 'SUSPENDED'`)** for compliance issues, immediately blocking new trip assignments.
 
 ### 2.3 Status Machine
 ```
@@ -48,9 +53,13 @@ UPLOADED → AUTO_VERIFIED / UNDER_REVIEW → APPROVED / REJECTED (reason) → E
 - KYC files in S3 `kyc/` prefix, **KMS-encrypted**
 - Download URLs last 5 min, every view audited (LC-06)
 
-### 2.6 Expiry Handling (JOB-08)
-- Daily run, reminders 30/15/7 days before expiry (FR-10)
-- On expiry: vehicle set to non-verified, active listings paused, owner notified
+### 2.6 Insurance, Permit, Fitness & PUC Expiry Handling (`JOB-08 DocumentExpiryReminderJob`)
+1. Runs daily via Quartz (`JOB-08`) and sends reminders **30, 15, and 7 days** before expiry to **both `OWNER` and `ADMIN_OPS`** (FR-10).
+2. On expiry date (`expires_at < CURRENT_DATE`):
+   - Marks `kyc_documents.status = 'EXPIRED'`.
+   - Marks the vehicle non-verified (`vehicles.is_verified = FALSE`, and `status = 'UNAVAILABLE'` when idle; for expired DL, marks `drivers.kyc_status = 'EXPIRED'`).
+   - **Automatically pauses active Customer listings** (`listings.status = 'PAUSED'`) so expired vehicles cannot receive new bookings.
+   - Requires renewed documents uploaded to MinIO and approved by `ADMIN_OPS` before the vehicle can be published/made available again.
 
 ---
 

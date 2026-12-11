@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TransTrack Admin Control Tower — Sign In</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#001F34',
+            'primary-container': '#12354E',
+            secondary: '#42636B',
+            success: '#146C2E',
+            'success-container': '#D3F3D9',
+            error: '#BA1A1A',
+            'error-container': '#FFDAD6',
+            'on-surface': '#1A1C1E'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    .admin-bg {
+      background:
+        radial-gradient(circle at 20% 20%, rgba(18, 53, 78, 0.55) 0%, transparent 45%),
+        linear-gradient(160deg, #000F1A 0%, #001F34 55%, #0A2538 100%);
+    }
+  </style>
+</head>
+<body class="h-screen overflow-hidden admin-bg text-on-surface flex flex-col justify-center py-4 px-4 sm:px-6 lg:px-8">
+  <div class="sm:mx-auto sm:w-full sm:max-w-md">
+    <div class="flex items-center justify-center gap-3">
+      <div class="h-10 w-10 rounded-xl bg-white/10 ring-1 ring-white/25 text-white flex items-center justify-center shadow-sm">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-xl font-bold tracking-tight text-white">TransTrack Admin</h1>
+        <p class="text-xs text-slate-300">Control Tower · MFA Protected Access</p>
+      </div>
+    </div>
+  </div>
+
+  <main class="mt-4 sm:mx-auto sm:w-full sm:max-w-md">
+    <div class="bg-white/95 backdrop-blur-md py-6 px-6 shadow-2xl ring-1 ring-white/20 rounded-2xl sm:px-8">
+      <div class="mb-4">
+        <h2 class="text-base font-semibold text-primary">Administrator Sign In</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Authorized platform admins only. No self-registration.</p>
+      </div>
+
+      <form id="admin-login-form" class="space-y-3.5" novalidate>
+        <div>
+          <label for="email" class="block text-xs font-medium text-slate-700">Admin Email</label>
+          <input id="email" type="email" autocomplete="email" required placeholder="Enter admin email"
+                 class="mt-1 block w-full rounded-xl border-slate-300 shadow-sm focus:border-primary focus:ring-primary sm:text-sm py-2 px-3">
+          <p id="email-error" class="hidden mt-1 text-xs font-medium text-error"></p>
+        </div>
+
+        <div>
+          <label for="password" class="block text-xs font-medium text-slate-700">Password</label>
+          <input id="password" type="password" autocomplete="current-password" required placeholder="••••••••"
+                 class="mt-1 block w-full rounded-xl border-slate-300 shadow-sm focus:border-primary focus:ring-primary sm:text-sm py-2 px-3">
+          <p id="password-error" class="hidden mt-1 text-xs font-medium text-error"></p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-700">Authenticator TOTP Code (6 digits)</label>
+          <div class="mt-1.5 grid grid-cols-6 gap-2">
+            <input type="text" inputmode="numeric" maxlength="1" aria-label="TOTP digit 1"
+                   class="totp-digit w-full h-10 rounded-xl border-slate-300 shadow-sm focus:border-primary focus:ring-primary text-center font-mono text-base font-semibold">
+            <input type="text" inputmode="numeric" maxlength="1" aria-label="TOTP digit 2"
+                   class="totp-digit w-full h-10 rounded-xl border-slate-300 shadow-sm focus:border-primary focus:ring-primary text-center font-mono text-base font-semibold">
+            <input type="text" inputmode="numeric" maxlength="1" aria-label="TOTP digit 3"
+                   class="totp-digit w-full h-10 rounded-xl border-slate-300 shadow-sm focus:border-primary focus:ring-primary text-center font-mono text-base font-semibold">
+            <input type="text" inputmode="numeric" maxlength="1" aria-label="TOTP digit 4"
+                   class="totp-digit w-full h-10 rounded-xl border-slate-300 shadow-sm focus:border-primary focus:ring-primary text-center font-mono text-base font-semibold">
+            <input type="text" inputmode="numeric" maxlength="1" aria-label="TOTP digit 5"
+                   class="totp-digit w-full h-10 rounded-xl border-slate-300 shadow-sm focus:border-primary focus:ring-primary text-center font-mono text-base font-semibold">
+            <input type="text" inputmode="numeric" maxlength="1" aria-label="TOTP digit 6"
+                   class="totp-digit w-full h-10 rounded-xl border-slate-300 shadow-sm focus:border-primary focus:ring-primary text-center font-mono text-base font-semibold">
+          </div>
+          <p id="totp-error" class="hidden mt-1 text-xs font-medium text-error"></p>
+        </div>
+
+        <button type="submit" id="login-btn"
+                class="w-full flex justify-center items-center py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-primary hover:bg-primary-container focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary disabled:opacity-50 transition">
+          Sign In with MFA
+        </button>
+      </form>
+
+      <!-- Feedback Banner -->
+      <div id="status-banner" class="hidden mt-4 rounded-xl p-3 text-sm" role="alert">
+        <div class="font-semibold" id="status-title"></div>
+      </div>
+
+      <!-- Admin Session Summary -->
+      <div id="admin-session-card" class="hidden mt-4 pt-4 border-t border-slate-200 space-y-2 text-sm">
+        <div class="font-semibold text-sm text-success" id="admin-welcome"></div>
+        <dl id="admin-details" class="divide-y divide-slate-200/80 bg-slate-50 rounded-xl px-4 py-1 border border-slate-200 text-sm"></dl>
+      </div>
+
+      <!-- Local Dev Authenticator Setup Helper (only available when local profile is active) -->
+      <div id="local-mfa-box" class="hidden mt-4 pt-3 border-t border-slate-200 text-center">
+        <button type="button" id="toggle-qr-btn" class="text-xs font-semibold text-primary hover:underline">
+          Local Dev: Setup Authenticator QR (ADMIN_SUPER)
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal for QR Code (keeps desktop page fit without scrolling) -->
+  <div id="qr-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-xs w-full p-5 text-center space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-primary">Authenticator QR Setup</h3>
+        <button type="button" id="close-qr-btn" class="text-slate-400 hover:text-slate-700 text-lg leading-none" aria-label="Close">&times;</button>
+      </div>
+      <p class="text-xs text-slate-600">Scan with Google Authenticator or Microsoft Authenticator:</p>
+      <img id="qr-img" src="" alt="Admin TOTP QR Code" width="200" height="200"
+           class="mx-auto rounded-lg bg-white p-2 border border-slate-200">
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('admin-login-form');
+    const emailInput = document.getElementById('email');
+    const passwordInput = document.getElementById('password');
+    const emailError = document.getElementById('email-error');
+    const passwordError = document.getElementById('password-error');
+    const totpError = document.getElementById('totp-error');
+    const totpDigits = Array.from(document.querySelectorAll('.totp-digit'));
+    const loginBtn = document.getElementById('login-btn');
+    const statusBanner = document.getElementById('status-banner');
+    const statusTitle = document.getElementById('status-title');
+    const adminSessionCard = document.getElementById('admin-session-card');
+    const adminWelcome = document.getElementById('admin-welcome');
+    const adminDetails = document.getElementById('admin-details');
+    const localMfaBox = document.getElementById('local-mfa-box');
+    const toggleQrBtn = document.getElementById('toggle-qr-btn');
+    const qrModal = document.getElementById('qr-modal');
+    const closeQrBtn = document.getElementById('close-qr-btn');
+
+    function allowDigitsOnlyKeydown(e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const allowedKeys = ['Backspace', 'Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'Home', 'End'];
+      if (allowedKeys.includes(e.key)) return;
+      if (!/^\d$/.test(e.key)) e.preventDefault();
+    }
+
+    function getTotpValue() {
+      return totpDigits.map((d) => d.value).join('');
+    }
+
+    function clearTotpBoxes() {
+      totpDigits.forEach((d) => { d.value = ''; });
+      totpDigits[0].focus();
+    }
+
+    totpDigits.forEach((input, idx) => {
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !input.value && idx > 0) {
+          totpDigits[idx - 1].focus();
+          totpDigits[idx - 1].value = '';
+          e.preventDefault();
+          return;
+        }
+        allowDigitsOnlyKeydown(e);
+      });
+      input.addEventListener('input', () => {
+        const cleaned = input.value.replace(/\D/g, '');
+        if (cleaned.length > 1) {
+          cleaned.slice(0, 6).split('').forEach((ch, offset) => {
+            if (idx + offset < totpDigits.length) totpDigits[idx + offset].value = ch;
+          });
+          totpDigits[Math.min(idx + cleaned.length, totpDigits.length - 1)].focus();
+        } else {
+          input.value = cleaned;
+          if (cleaned && idx < totpDigits.length - 1) totpDigits[idx + 1].focus();
+        }
+        if (getTotpValue().length === 6) totpError.classList.add('hidden');
+      });
+      input.addEventListener('paste', (e) => {
+        const pasted = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, 6);
+        if (!pasted) { e.preventDefault(); return; }
+        e.preventDefault();
+        pasted.split('').forEach((ch, offset) => {
+          if (offset < totpDigits.length) totpDigits[offset].value = ch;
+        });
+        totpDigits[Math.min(pasted.length, totpDigits.length - 1)].focus();
+      });
+    });
+
+    function showBanner(type, title) {
+      statusBanner.classList.remove('hidden', 'bg-success-container', 'text-on-surface', 'bg-error-container', 'text-error');
+      statusBanner.classList.add(type === 'success' ? 'bg-success-container' : 'bg-error-container',
+                                 type === 'success' ? 'text-on-surface' : 'text-error');
+      statusTitle.textContent = title;
+    }
+
+    emailInput.addEventListener('input', () => emailError.classList.add('hidden'));
+    passwordInput.addEventListener('input', () => passwordError.classList.add('hidden'));
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      let valid = true;
+      if (!emailInput.value.trim()) {
+        emailError.textContent = 'Missing Email';
+        emailError.classList.remove('hidden');
+        valid = false;
+      }
+      if (!passwordInput.value) {
+        passwordError.textContent = 'Missing Password';
+        passwordError.classList.remove('hidden');
+        valid = false;
+      }
+      if (getTotpValue().length !== 6) {
+        totpError.textContent = 'Invalid TOTP';
+        totpError.classList.remove('hidden');
+        valid = false;
+      }
+      if (!valid) return;
+
+      loginBtn.disabled = true;
+      loginBtn.textContent = 'Verifying...';
+      try {
+        const res = await fetch('/api/v1/auth/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: emailInput.value.trim(),
+            password: passwordInput.value,
+            totp: getTotpValue()
+          })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          sessionStorage.setItem('transtrack_admin_token', data.accessToken);
+          sessionStorage.setItem('transtrack_admin_user', JSON.stringify({
+            userId: data.userId,
+            fullName: data.fullName,
+            email: data.email,
+            roles: data.roles
+          }));
+          showBanner('success', 'Admin signed in successfully — redirecting...');
+          window.location.href = '/admin/dashboard.html';
+        } else {
+          if (data.code === 'ERR-AUTH-OTP_INVALID') {
+            showBanner('error', 'Invalid TOTP');
+            clearTotpBoxes();
+          } else {
+            showBanner('error', data.message || 'Sign in failed');
+          }
+        }
+      } catch (_) {
+        showBanner('error', 'Unable to reach /api/v1/auth/admin/login');
+      } finally {
+        loginBtn.disabled = false;
+        loginBtn.textContent = 'Sign In with MFA';
+      }
+    });
+
+    fetch('/api/v1/auth/admin/local-mfa-setup').then((res) => {
+      if (!res.ok) return;
+      localMfaBox.classList.remove('hidden');
+      document.getElementById('qr-img').src = '/api/v1/auth/admin/local-mfa-qr';
+    }).catch(() => {});
+
+    toggleQrBtn.addEventListener('click', () => qrModal.classList.remove('hidden'));
+    closeQrBtn.addEventListener('click', () => qrModal.classList.add('hidden'));
+    qrModal.addEventListener('click', (e) => {
+      if (e.target === qrModal) qrModal.classList.add('hidden');
+    });
+  </script>
+</body>
+</html>

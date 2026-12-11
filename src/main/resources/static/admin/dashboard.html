@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TransTrack Admin Control Tower</title>
+  <link rel="stylesheet" href="/admin/dashboard.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <h1>TransTrack Admin</h1>
+      <p>Control Tower &amp; Governance</p>
+    </div>
+    <nav class="nav-links" aria-label="Admin sections">
+      <button type="button" class="nav-btn active" data-tab="users">Users &amp; Role Access</button>
+      <button type="button" class="nav-btn" data-tab="vehicles">Vehicle Approvals</button>
+      <button type="button" class="nav-btn" data-tab="drivers">Driver KYC</button>
+      <button type="button" class="nav-btn" data-tab="master">Master Data &amp; Config</button>
+      <button type="button" class="nav-btn" data-tab="audit">Audit Trail</button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="admin-badge" id="admin-identity">Super Admin</div>
+      <button type="button" class="logout-btn" id="signout-btn">Sign Out</button>
+    </div>
+  </aside>
+
+  <main class="workspace">
+    <header class="topbar">
+      <h2 id="section-heading">Users &amp; Role Access</h2>
+      <span class="pill pill-green" id="active-role-pill">ADMIN_SUPER</span>
+    </header>
+
+    <div class="kpi-strip">
+      <div class="kpi-card"><div class="kpi-label">Total Accounts</div><div class="kpi-val" id="kpi-users">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Active Owners</div><div class="kpi-val" id="kpi-owners">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Pending Vehicles</div><div class="kpi-val" id="kpi-veh-pending">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Pending Driver KYC</div><div class="kpi-val" id="kpi-drv-pending">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Verified Fleet</div><div class="kpi-val" id="kpi-verified">0</div></div>
+    </div>
+
+    <section class="panel-area">
+      <div id="global-banner" class="banner" role="alert"></div>
+
+      <!-- TAB 1: USERS & ROLE PROVISIONING -->
+      <div id="tab-users" class="tab-panel active">
+        <div class="card">
+          <div class="card-head">
+            <h3>Provision User &amp; Grant Role Access</h3>
+          </div>
+          <form id="create-user-form" novalidate>
+            <div class="grid-form">
+              <div class="field">
+                <label for="u-name">Full Name</label>
+                <input id="u-name" type="text" placeholder="Full Name">
+                <div class="field-err" id="err-u-name"></div>
+              </div>
+              <div class="field">
+                <label for="u-phone">10-Digit Phone</label>
+                <input id="u-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit mobile">
+                <div class="field-err" id="err-u-phone"></div>
+              </div>
+              <div class="field">
+                <label for="u-role">Assign Role</label>
+                <select id="u-role">
+                  <option value="OWNER">OWNER (Vehicle Owner)</option>
+                  <option value="DRIVER">DRIVER (Individual Driver)</option>
+                  <option value="BIZ_ADMIN">BIZ_ADMIN (Corporate Admin)</option>
+                  <option value="PARTNER_API">PARTNER_API (ERP Integration)</option>
+                  <option value="ADMIN_OPS">ADMIN_OPS (Operations Admin)</option>
+                  <option value="ADMIN_FINANCE">ADMIN_FINANCE (Finance Admin)</option>
+                  <option value="ADMIN_SUPPORT">ADMIN_SUPPORT (Support Admin)</option>
+                  <option value="ADMIN_SUPER">ADMIN_SUPER (Super Admin)</option>
+                </select>
+                <div class="field-err"></div>
+              </div>
+              <div class="field">
+                <label for="u-email">Login Email (Required for Admins)</label>
+                <input id="u-email" type="email" placeholder="Work email">
+                <div class="field-err" id="err-u-email"></div>
+              </div>
+              <div class="field" id="pw-field-wrap" style="display:none;">
+                <label for="u-password">Admin Password</label>
+                <input id="u-password" type="password" placeholder="Temporary password">
+                <div class="field-err" id="err-u-password"></div>
+              </div>
+              <div class="field">
+                <button type="submit" class="btn" style="height:36px;width:100%;">Create &amp; Grant Access</button>
+                <div class="field-err"></div>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Platform Directory</h3>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Full Name</th>
+                <th>Phone</th>
+                <th>Roles</th>
+                <th>MFA</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="users-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 2: VEHICLE APPROVAL REQUESTS -->
+      <div id="tab-vehicles" class="tab-panel">
+        <div class="card">
+          <div class="card-head">
+            <h3>Owner Vehicle Registration &amp; Compliance Approvals</h3>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Registration No</th>
+                <th>Owner</th>
+                <th>Category / Body</th>
+                <th>Capacity</th>
+                <th>MinIO Docs</th>
+                <th>Status</th>
+                <th>Decision</th>
+              </tr>
+            </thead>
+            <tbody id="vehicles-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 3: DRIVER KYC -->
+      <div id="tab-drivers" class="tab-panel">
+        <div class="card">
+          <div class="card-head">
+            <h3>Individual &amp; Hired Driver KYC Queue</h3>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Driver Name</th>
+                <th>Phone</th>
+                <th>License No</th>
+                <th>Fleet Owner</th>
+                <th>MinIO Docs</th>
+                <th>KYC Status</th>
+                <th>Decision</th>
+              </tr>
+            </thead>
+            <tbody id="drivers-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 4: MASTER DATA & CONFIG -->
+      <div id="tab-master" class="tab-panel">
+        <div class="card">
+          <div class="card-head"><h3>Operational Thresholds &amp; Geofence Defaults (M05)</h3></div>
+          <table>
+            <thead>
+              <tr><th>Config Key</th><th>Description</th><th>Value</th><th>Save</th></tr>
+            </thead>
+            <tbody id="configs-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Add Vehicle Category / Body Type / Cargo Material</h3></div>
+          <form id="add-master-form" class="grid-form" novalidate>
+            <div class="field">
+              <label for="m-kind">Catalog</label>
+              <select id="m-kind">
+                <option value="vehicle-categories">Vehicle Category</option>
+                <option value="body-types">Body Type</option>
+                <option value="materials">Cargo Material</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="m-code">Code (Uppercase)</label>
+              <input id="m-code" type="text" placeholder="e.g. REEFER_20FT">
+            </div>
+            <div class="field">
+              <label for="m-label">Display Label</label>
+              <input id="m-label" type="text" placeholder="e.g. 20ft Refrigerated">
+            </div>
+            <div class="field">
+              <button type="submit" class="btn" style="height:36px;width:100%;">Add Catalog Entry</button>
+            </div>
+          </form>
+          <div id="master-lists" style="margin-top:14px;font-size:12px;color:var(--muted);"></div>
+        </div>
+      </div>
+
+      <!-- TAB 5: AUDIT TRAIL -->
+      <div id="tab-audit" class="tab-panel">
+        <div class="card">
+          <div class="card-head"><h3>Governance Audit Log</h3></div>
+          <table>
+            <thead>
+              <tr><th>Time</th><th>Action</th><th>Target</th><th>Actor ID</th></tr>
+            </thead>
+            <tbody id="audit-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Provisioned Credential / TOTP QR Modal -->
+  <div id="cred-modal" class="modal-backdrop">
+    <div class="modal-box" style="text-align:center;">
+      <h3 id="cred-title" style="font-size:15px;color:var(--navy);margin-bottom:8px;">Credentials Provisioned</h3>
+      <p id="cred-desc" style="font-size:12px;color:var(--muted);margin-bottom:10px;"></p>
+      <img id="cred-qr" alt="New Admin TOTP QR" style="display:none;margin:0 auto 10px;border:1px solid var(--border);border-radius:8px;padding:6px;">
+      <div id="cred-apikey" style="display:none;font-family:monospace;font-size:12px;background:#f4f6f9;padding:8px;border-radius:8px;word-break:break-all;margin-bottom:10px;"></div>
+      <button type="button" class="btn" id="close-cred-btn">Done</button>
+    </div>
+  </div>
+
+  <!-- Rejection Reason Modal -->
+  <div id="reject-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <h3 style="font-size:15px;color:var(--navy);margin-bottom:8px;">Rejection Reason Required</h3>
+      <div class="field" style="margin-bottom:12px;">
+        <label for="reject-reason">Provide reason for Owner/Driver notification</label>
+        <input id="reject-reason" type="text" placeholder="e.g. Expired insurance certificate">
+        <div class="field-err" id="err-reject-reason"></div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" class="btn btn-outline" id="cancel-reject-btn">Cancel</button>
+        <button type="button" class="btn btn-red" id="confirm-reject-btn">Confirm Reject</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/admin/dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+com\transtrack\core\ModulithArchitectureTest.class
+com\transtrack\core\identity\infrastructure\RedisOtpRateLimiterTest.class
+com\transtrack\core\identity\application\SendOtpUseCaseTest.class
+com\transtrack\core\identity\infrastructure\AdminMfaServiceTest.class
+com\transtrack\core\identity\infrastructure\NtfyOtpNotificationSenderTest.class
+com\transtrack\core\admin\AdminOperationsControllerTest.class
+com\transtrack\core\identity\api\AuthControllerTest.class
+com\transtrack\core\identity\infrastructure\OtpServiceTest.class

@@ -2,20 +2,23 @@ stateDiagram-v2
     direction TB
 
     state "1. Vehicle Lifecycle (M04)" as VehicleSM {
-        [*] --> AVAILABLE : Verified Vehicle Added
-        AVAILABLE --> LISTED : M06 ListingPublished (EVT-05)
+        [*] --> UNAVAILABLE : Added by ADMIN_OPS with MinIO Docs
+        UNAVAILABLE --> AVAILABLE : OWNER Enables Availability (Verified Driver Linked)
+        AVAILABLE --> UNAVAILABLE : OWNER Disables Availability
+        AVAILABLE --> LISTED : Active Customer Listing (EVT-05)
+        UNAVAILABLE --> UNDER_MAINTENANCE : Manual Maintenance
         AVAILABLE --> UNDER_MAINTENANCE : Manual Maintenance
-        UNDER_MAINTENANCE --> AVAILABLE : Maintenance Complete
-        AVAILABLE --> INACTIVE : Deactivated by Owner
-        INACTIVE --> AVAILABLE : Reactivated
+        UNDER_MAINTENANCE --> UNAVAILABLE : Maintenance Complete
+        UNAVAILABLE --> INACTIVE : Deactivated
+        INACTIVE --> UNAVAILABLE : Reactivated
 
         LISTED --> BOOKED : M08 RequestAccepted FTL (EVT-11)
-        LISTED --> AVAILABLE : Listing Paused / Expired (EVT-06)
+        LISTED --> UNAVAILABLE : OWNER Marks Unavailable / Docs Expired (EVT-06)
         BOOKED --> ON_TRIP : M10 PickupConfirmed (EVT-19)
         ON_TRIP --> AVAILABLE_FOR_RETURN_LOAD : M10 TripDelivered (EVT-20)
 
         AVAILABLE_FOR_RETURN_LOAD --> LISTED : M09 Return-Load Published
-        AVAILABLE_FOR_RETURN_LOAD --> AVAILABLE : M09 Return-Load Declined / Completed
+        AVAILABLE_FOR_RETURN_LOAD --> UNAVAILABLE : M09 Return-Load Declined
     }
 
     state "2. Listing Lifecycle (M06)" as ListingSM {

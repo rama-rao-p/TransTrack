@@ -53,13 +53,14 @@ erDiagram
     VEHICLES {
         uuid id PK
         uuid owner_id FK "-> users.id"
+        uuid created_by_ops_id FK "-> users.id (ADMIN_OPS)"
         varchar registration_no UK
         varchar category_code
         varchar body_type_code
         integer capacity_kg
         numeric capacity_m3
         geography home_base_point "PostGIS Point(4326)"
-        varchar status "AVAILABLE | LISTED | BOOKED | ON_TRIP | AVAILABLE_FOR_RETURN_LOAD | UNDER_MAINTENANCE | INACTIVE"
+        varchar status "UNAVAILABLE | AVAILABLE | LISTED | BOOKED | ON_TRIP | AVAILABLE_FOR_RETURN_LOAD | UNDER_MAINTENANCE | INACTIVE"
         boolean is_verified
         bigint version
         timestamptz updated_at
@@ -67,22 +68,37 @@ erDiagram
 
     DRIVERS {
         uuid id PK
-        uuid user_id FK "NULLABLE -> users.id"
-        uuid owner_id FK "-> users.id"
-        varchar full_name
-        varchar phone
+        uuid user_id FK,UK "NOT NULL -> users.id (1:1 Driver Profile)"
         varchar license_number UK
-        varchar kyc_status "PENDING | VERIFIED | REJECTED"
+        date license_expiry "NOT NULL"
+        varchar kyc_status "PENDING | APPROVED | REJECTED | SUSPENDED | EXPIRED"
         numeric rating
+        bigint version
         timestamptz created_at
+    }
+
+    OWNER_DRIVER_RELATIONSHIPS {
+        uuid id PK
+        uuid owner_id FK "-> users.id"
+        uuid driver_id FK "-> drivers.id"
+        boolean is_self_driver
+        varchar status "INVITED | ACTIVE | SUSPENDED | ENDED"
+        timestamptz invited_at
+        timestamptz accepted_at
+        timestamptz ended_at
+        bigint version
     }
 
     VEHICLE_DRIVER_LINKS {
         uuid id PK
         uuid vehicle_id FK
         uuid driver_id FK
+        uuid owner_id FK "-> users.id"
+        uuid relationship_id FK "-> owner_driver_relationships.id"
+        varchar status "ACTIVE | ENDED"
         date from_date
         date to_date "NULLABLE"
+        bigint version
     }
 
     LISTINGS {
@@ -187,12 +203,14 @@ erDiagram
 
     USERS ||--o{ USER_ROLES : "has roles"
     USERS ||--o{ VEHICLES : "owns"
-    USERS ||--o{ DRIVERS : "employs"
-    USERS ||--o| DRIVERS : "is driver"
+    USERS ||--o| DRIVERS : "has driver profile"
+    USERS ||--o{ OWNER_DRIVER_RELATIONSHIPS : "owner contracts"
+    DRIVERS ||--o{ OWNER_DRIVER_RELATIONSHIPS : "works with owners"
+    OWNER_DRIVER_RELATIONSHIPS ||--o{ VEHICLE_DRIVER_LINKS : "authorizes assignment"
     USERS ||--o{ LISTINGS : "publishes"
     USERS ||--o{ BOOKING_REQUESTS : "requests"
-    VEHICLES ||--o{ VEHICLE_DRIVER_LINKS : "links"
-    DRIVERS ||--o{ VEHICLE_DRIVER_LINKS : "assigned"
+    VEHICLES ||--o{ VEHICLE_DRIVER_LINKS : "assigned to"
+    DRIVERS ||--o{ VEHICLE_DRIVER_LINKS : "operates"
     VEHICLES ||--o{ LISTINGS : "listed in"
     LISTINGS ||--o{ BOOKING_REQUESTS : "receives"
     BOOKING_REQUESTS ||--o| SHIPMENTS : "creates"
@@ -231,44 +249,68 @@ CREATE TABLE user_roles (
     UNIQUE (user_id, role, company_id)
 );
 
--- M04 Fleet: Vehicles (no current_driver_id or live location; live loc in Redis veh:{vehicleId}:loc)
-CREATE TABLE vehicles (
-    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    owner_id        UUID         NOT NULL REFERENCES users(id),
-    registration_no VARCHAR(30)  NOT NULL UNIQUE,
-    category_code   VARCHAR(40)  NOT NULL,
-    body_type_code  VARCHAR(40)  NOT NULL,
-    capacity_kg     INTEGER      NOT NULL CHECK (capacity_kg > 0),
-    capacity_m3     NUMERIC(8,2) NOT NULL CHECK (capacity_m3 > 0),
-    home_base_point GEOGRAPHY(Point, 4326) NOT NULL,
-    status          VARCHAR(35)  NOT NULL DEFAULT 'AVAILABLE' CHECK (status IN (
-        'AVAILABLE', 'LISTED', 'BOOKED', 'ON_TRIP',
-        'AVAILABLE_FOR_RETURN_LOAD', 'UNDER_MAINTENANCE', 'INACTIVE'
-    )),
-    is_verified     BOOLEAN      NOT NULL DEFAULT FALSE,
-    version         BIGINT       NOT NULL DEFAULT 0,
-    updated_at      TIMESTAMPTZ  NOT NULL DEFAULT NOW()
-);
-
+-- M04 Fleet: Driver Profile (1:1 with users; decoupled from single owner to allow multi-owner relationships)
 CREATE TABLE drivers (
     id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id        UUID         REFERENCES users(id), -- NULLABLE until driver accepts invite
-    owner_id       UUID         NOT NULL REFERENCES users(id),
-    full_name      VARCHAR(120) NOT NULL,
-    phone          VARCHAR(20)  NOT NULL,
+    user_id        UUID         NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
     license_number VARCHAR(50)  NOT NULL UNIQUE,
-    kyc_status     VARCHAR(20)  NOT NULL DEFAULT 'PENDING' CHECK (kyc_status IN ('PENDING', 'VERIFIED', 'REJECTED')),
+    license_expiry DATE         NOT NULL,
+    kyc_status     VARCHAR(20)  NOT NULL DEFAULT 'PENDING' CHECK (kyc_status IN (
+        'PENDING', 'APPROVED', 'VERIFIED', 'REJECTED', 'SUSPENDED', 'EXPIRED'
+    )),
     rating         NUMERIC(3,2) NOT NULL DEFAULT 5.00,
+    version        BIGINT       NOT NULL DEFAULT 0,
     created_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
 
-CREATE TABLE vehicle_driver_links (
-    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    vehicle_id  UUID NOT NULL REFERENCES vehicles(id) ON DELETE CASCADE,
-    driver_id   UUID NOT NULL REFERENCES drivers(id) ON DELETE CASCADE,
-    from_date   DATE NOT NULL,
-    to_date     DATE
+-- M04 Fleet: Consent-gated Owner-Driver Relationship (M:N)
+CREATE TABLE owner_driver_relationships (
+    id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    owner_id       UUID        NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    driver_id      UUID        NOT NULL REFERENCES drivers(id) ON DELETE CASCADE,
+    is_self_driver BOOLEAN     NOT NULL DEFAULT FALSE,
+    status         VARCHAR(20) NOT NULL DEFAULT 'INVITED' CHECK (status IN ('INVITED', 'ACTIVE', 'SUSPENDED', 'ENDED')),
+    invited_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    accepted_at    TIMESTAMPTZ,
+    ended_at       TIMESTAMPTZ,
+    version        BIGINT      NOT NULL DEFAULT 0,
+    UNIQUE (owner_id, driver_id)
 );
+
+-- M04 Fleet: Vehicles (onboarded by ADMIN_OPS with MinIO compliance docs; default UNAVAILABLE)
+CREATE TABLE vehicles (
+    id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    owner_id          UUID         NOT NULL REFERENCES users(id),
+    created_by_ops_id UUID         REFERENCES users(id),
+    registration_no   VARCHAR(30)  NOT NULL UNIQUE,
+    category_code     VARCHAR(40)  NOT NULL,
+    body_type_code    VARCHAR(40)  NOT NULL,
+    capacity_kg       INTEGER      NOT NULL CHECK (capacity_kg > 0),
+    capacity_m3       NUMERIC(8,2) NOT NULL CHECK (capacity_m3 > 0),
+    home_base_point   GEOGRAPHY(Point, 4326) NOT NULL,
+    status            VARCHAR(35)  NOT NULL DEFAULT 'UNAVAILABLE' CHECK (status IN (
+        'UNAVAILABLE', 'AVAILABLE', 'LISTED', 'BOOKED', 'ON_TRIP',
+        'AVAILABLE_FOR_RETURN_LOAD', 'UNDER_MAINTENANCE', 'INACTIVE'
+    )),
+    is_verified       BOOLEAN      NOT NULL DEFAULT TRUE,
+    version           BIGINT       NOT NULL DEFAULT 0,
+    updated_at        TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+);
+
+-- M04 Fleet: Vehicle-Driver Assignment (concurrency-guarded via partial UNIQUE indexes)
+CREATE TABLE vehicle_driver_links (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    vehicle_id      UUID        NOT NULL REFERENCES vehicles(id) ON DELETE CASCADE,
+    driver_id       UUID        NOT NULL REFERENCES drivers(id) ON DELETE CASCADE,
+    owner_id        UUID        NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    relationship_id UUID        NOT NULL REFERENCES owner_driver_relationships(id),
+    status          VARCHAR(20) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'ENDED')),
+    from_date       DATE        NOT NULL,
+    to_date         DATE,
+    version         BIGINT      NOT NULL DEFAULT 0
+);
+CREATE UNIQUE INDEX ux_vehicle_driver_links_active_vehicle ON vehicle_driver_links (vehicle_id) WHERE status = 'ACTIVE';
+CREATE UNIQUE INDEX ux_vehicle_driver_links_active_driver ON vehicle_driver_links (driver_id) WHERE status = 'ACTIVE';
 
 -- M06 Listing: Layer 1 of Marketplace (FTL / PTL & Return-Load)
 CREATE TABLE listings (

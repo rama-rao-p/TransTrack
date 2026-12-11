@@ -4,8 +4,10 @@
 
 ### 1.1 Business Goal
 Build **TransTrack**, a 100% open-source **Vehicle Availability Marketplace, Return Load & Live Goods Tracking Platform** where:
-- **Vehicle Owners** onboard vehicles, link drivers (`vehicle_driver_links`, supporting both hired drivers and Owner-Drivers), and publish **Listings** (`FTL` / `PTL`).
-- **Customers & Business Users** search listings, send **Booking Requests** (with optional B2B approval), and track shipments live.
+- **Super Admin (`ADMIN_SUPER`)** provisions **Admin Operations (`ADMIN_OPS`)** users (plus Finance/Support Admins) and governs platform configuration & audit—without directly onboarding or approving vehicles.
+- **Admin Operations (`ADMIN_OPS`)** onboards & registers **Vehicle Owners (`OWNER`)**, adds **Vehicles** under each Owner with all required compliance documents (RC, Insurance, Permit, Fitness, PUC) uploaded to private **MinIO** storage (starting as `UNAVAILABLE`), and verifies Driver KYC.
+- **Vehicle Owners (`OWNER`)** onboard/invite **Drivers (`DRIVER`)** under their fleet (supporting new phone creation, existing-phone OTP/App consent invites, multi-Owner driver relationships via `owner_driver_relationships`, and **"I drive this vehicle myself"** Owner-Driver mode), assign active verified drivers to vehicles (`vehicle_driver_links`), and toggle vehicles **`Available` / `Unavailable`**—**only `Available` vehicles display to Customers**.
+- **Customers & Business Users** self-register (or use B2B portals), search available vehicles, send **Booking Requests** (with optional B2B approval), and track shipments live.
 - **Vehicle Owners always decide** on every booking request (**Accept / Reject / Counter-Offer / 30-min Hold "Will Be Back Soon"**).
 - **Drivers** execute trips via a **mobile-only Flutter Driver App**, streaming batch GPS pings (`POST /pings`) and capturing Pickup/Delivery OTP + Proof of Delivery (POD).
 - Upon delivery, the vehicle transitions to `AVAILABLE_FOR_RETURN_LOAD` and the owner is prompted to publish a **`RETURN_LOAD` listing at the destination** so vehicles do not return empty.
@@ -13,11 +15,12 @@ Build **TransTrack**, a 100% open-source **Vehicle Availability Marketplace, Ret
 ### 1.2 Actors, Roles & Portals
 | Actor / Role | Portal / App | Key Responsibilities |
 | :--- | :--- | :--- |
-| **Customer** (`CUSTOMER`) | Customer Portal (`/customer`), Customer App | Search FTL/PTL listings, send booking requests, pay into escrow, track shipments live, view trip history. |
+| **Customer** (`CUSTOMER`) | Customer Portal (`/customer`), Customer App | Individual self-service OTP onboarding; search `Available` FTL/PTL vehicles, send booking requests, pay into escrow, track shipments live, view trip history. |
 | **Business Customer** (`BIZ_ADMIN`, `BIZ_BOOKER`, `BIZ_APPROVER`, `BIZ_FINANCE`, `BIZ_VIEWER`) | Business Portal (`/business`), Customer App | Multi-user corporate booking with role-based approval workflows (`BIZ_BOOKER` -> `BIZ_APPROVER`), corporate billing, and audit trails. |
-| **Vehicle Owner** (`OWNER`) | Vehicle Owner Portal (`/owner`), Owner App | Complete Owner & Vehicle KYC, link/assign drivers (`vehicle_driver_links`), create `FTL`/`PTL` & `RETURN_LOAD` listings, respond to booking requests, monitor earnings. |
-| **Driver** (`DRIVER`) | **Driver App (Mobile Only)** | Drives assigned vehicle (hired or Owner-Driver), verifies Pickup/Delivery OTP, sends REST batch GPS pings (`POST /pings`), uploads POD, reports incidents. |
-| **Platform Admin** (`ADMIN_SUPER`, `ADMIN_OPS`, `ADMIN_FINANCE`, `ADMIN_SUPPORT`) | Admin Portal (`/admin`) | KYC verification, live fleet & incident monitoring, escrow/payout operations, pricing & cancellation policy config. |
+| **Vehicle Owner** (`OWNER`) | Vehicle Owner Portal (`/owner`), Owner App | Onboarded by `ADMIN_OPS`; creates/invites Drivers (`owner_driver_relationships`) or self-enrolls ("I drive this vehicle myself"), links active KYC-verified drivers to vehicles (`vehicle_driver_links`), toggles vehicles **Available / Unavailable** (controlling Customer visibility), responds to booking requests, monitors earnings. |
+| **Driver** (`DRIVER`) | **Driver App (Mobile Only)** | Accepts Owner fleet invitations (can hold relationships with multiple Owners, blocked while `ON_TRIP`), completes Driver KYC, drives assigned vehicle, verifies Pickup/Delivery OTP, sends REST batch GPS pings (`POST /pings`), uploads POD, reports incidents. |
+| **Super Admin** (`ADMIN_SUPER`) | Admin Portal (`/admin`) | Provisions & manages `ADMIN_OPS`, `ADMIN_FINANCE`, and `ADMIN_SUPPORT` users, master data & operational thresholds (`M05`), Partner ERP keys, and audit logs (does not onboard/approve vehicles). |
+| **Admin Operations & Staff** (`ADMIN_OPS`, `ADMIN_FINANCE`, `ADMIN_SUPPORT`) | Admin Portal (`/admin`) | `ADMIN_OPS`: Onboards Vehicle Owners (`OWNER`), registers Vehicles & uploads compliance documents to MinIO, verifies Driver KYC, monitors live Control Tower & incidents. `ADMIN_FINANCE`: Escrow/payouts. `ADMIN_SUPPORT`: Tickets & account status. |
 | **Public / Consignee** (`PUBLIC`) | Public Pages (`/track/{token}`, `/verify/{code}`) | View live shared tracking link and verify digital LR/POD documents without login. |
 | **Partner ERP** (`PARTNER_API`) | Partner REST API | Programmatic booking, tracking, and ERP integration using scoped API keys. |
 
@@ -108,10 +111,11 @@ Standalone source: [hld_workflow.mmd](file:///c:/Chari_Local/TrainingPPT/docs/di
 
 ```mermaid
 flowchart TD
-    Start(["Start: Fleet Onboarding & Listing"]) --> KYC["1. Owner & Vehicle KYC + Driver Assignment\n(vehicle_driver_links: Hired Driver or Owner-Driver)"]
-    KYC --> Listing["Owner Creates Listing\n(FTL or PTL, Capacity, Route, Price)"]
+    Start(["Start: Admin Governance & Fleet Onboarding"]) --> OpsCreate["1. ADMIN_SUPER Creates ADMIN_OPS\nADMIN_OPS Onboards OWNER + Registers Vehicles & MinIO Docs (UNAVAILABLE)"]
+    OpsCreate --> DriverLink["2. OWNER Creates/Invites DRIVER (Consent + Driver KYC)\nor 'I drive myself' -> Assigns via vehicle_driver_links"]
+    DriverLink --> Listing["3. OWNER Toggles Vehicle AVAILABLE\n(FTL or PTL, Capacity, Location, Rate -> Visible to Customers)"]
 
-    Listing --> Search["2. Customer / Business Searches Listings\n(Customer Portal/App or Business Portal)"]
+    Listing --> Search["4. Customer / Business Searches Available Vehicles\n(Customer Portal/App or Business Portal)"]
     Search --> Req["Send Booking Request\n(Optional B2B BIZ_APPROVER Step)"]
     Req --> OwnerResp{"Owner Responds\n(Always Decides)"}
 
@@ -144,10 +148,11 @@ flowchart TD
 ## 4. Core Components & Responsibilities
 
 ### 4.1 Core Service (Java 21 + Spring Boot 3.x + Spring Modulith + Quartz)
-- **KYC & Driver Linking:** Manages Owner/Vehicle KYC documents in MinIO and links vehicles to drivers via `vehicle_driver_links` (supporting multi-vehicle owners, hired drivers, and Owner-Drivers).
-- **Listings (`FTL` / `PTL` / `RETURN_LOAD`):** Publishes available vehicle listings with material types, capacity, pricing model, and PostGIS spatial indexing.
+- **Role-Separated Onboarding & 4-Table Driver Model:** `ADMIN_SUPER` provisions `ADMIN_OPS`; `ADMIN_OPS` onboards `OWNER` accounts and registers `vehicles` (`status = 'UNAVAILABLE'`) with all 5 compliance documents (**RC, Insurance, Permit, Fitness, PUC**) stored in private MinIO. `OWNER` invites/creates Drivers (`owner_driver_relationships`); the Driver uploads DL photo, unique `license_number`, and `license_expiry` to MinIO, verified automatically via **SARATHI API** where available or routed to **`ADMIN_OPS` manual review** (`APPROVED` & non-expired required for trips; Admins can set `SUSPENDED` for compliance violations).
+- **6-Point Vehicle Availability Validation & Listings (`FTL` / `PTL` / `RETURN_LOAD`):** Vehicles start as `UNAVAILABLE` (hidden from Customers). When the Owner clicks **Make Available**, the backend validates: (1) RC, Insurance, Permit, Fitness, and PUC are `APPROVED` and non-expired, (2) an `ACTIVE` Driver is linked (`vehicle_driver_links`), (3) Driver KYC is `APPROVED` and non-expired, (4) current vehicle location is set, (5) `FTL`/`PTL` is chosen, and (6) freight rate & capacity are configured—either publishing/activating the listing or returning the exact `missingRequirements[]` checklist.
+- **Document Expiry Automation (`JOB-08 DocumentExpiryReminderJob`):** Quartz runs daily to send 30, 15, and 7-day expiry reminders to **both `OWNER` and `ADMIN_OPS`**. Upon expiry, marks the document `EXPIRED`, sets `vehicles.is_verified = FALSE`, automatically pauses active Customer listings (`PAUSED`), and blocks republishing until renewed documents are uploaded and approved.
 - **Booking Request & Owner Response Workflow:** Handles Customer/Business booking requests (including `BIZ_APPROVER` gate for corporate accounts). Enforces Owner decision (**Accept / Reject / Counter-Offer / 30-min Hold**). Quartz Scheduler manages 30-minute Hold reminders and automatic expiry.
-- **Concurrency & Double-Booking Prevention:** Uses PostgreSQL pessimistic row locking (`SELECT ... FOR UPDATE`) combined with JPA optimistic locking (`@Version`) when accepting a booking, guaranteeing zero double-booking.
+- **Concurrency, Availability & Booking Race-Condition Prevention:** Uses `@Transactional` + PostgreSQL row locks (`SELECT ... FOR UPDATE`) + JPA `@Version` optimistic locking, rechecking vehicle and listing status before every critical transition. Blocks `UNAVAILABLE` during `BOOKED` or `ON_TRIP` for `FTL` (and hides `FTL` listings once `BOOKED`); for `PTL`, pauses new bookings (`PAUSED`) while allowing existing accepted shipments to complete.
 - **Escrow & Return Load Transition:** Creates Shipment & Trip records, funds escrow on acceptance, releases escrow upon Delivery OTP + POD verification, transitions the vehicle to `AVAILABLE_FOR_RETURN_LOAD`, and prompts the owner to publish a pre-filled `RETURN_LOAD` listing at the destination.
 
 ### 4.2 Tracking Service (Spring Boot + Redis + Kafka + TimescaleDB + STOMP)
@@ -164,7 +169,7 @@ flowchart TD
 
 ### 5.1 Security Controls
 - **Authentication & Multi-Role RBAC:** JWT tokens carry a list of roles (`CUSTOMER`, `BIZ_*`, `OWNER`, `DRIVER`, `ADMIN_*`) so users such as Owner-Drivers can switch contexts seamlessly. `PARTNER_API` uses scoped HMAC/API keys.
-- **Resource Ownership:** Only the owning `OWNER` can manage their vehicles, `vehicle_driver_links`, listings, and accept/reject requests. Only the linked `DRIVER` can submit `POST /pings`, Pickup/Delivery OTP, and POD via the mobile-only Driver App.
+- **Resource Ownership & Multi-Owner Driver Isolation:** Only `ADMIN_SUPER` manages Admin roles; only `ADMIN_OPS` registers Owners and Vehicles; only the owning `OWNER` can toggle their vehicles `AVAILABLE`/`UNAVAILABLE`, manage their own `owner_driver_relationships` and `vehicle_driver_links` (strictly isolated from other Owners' relationships), and accept/reject requests. Only the linked `DRIVER` can submit `POST /pings`, Pickup/Delivery OTP, and POD via the mobile-only Driver App.
 - **Transport & Storage Security:** Traefik enforces HTTPS/WSS via Let's Encrypt; MinIO stores KYC and POD artifacts in private buckets accessed via short-lived pre-signed URLs.
 
 ### 5.2 Test & Production Deployment Topology

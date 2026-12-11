@@ -22,8 +22,11 @@ Active trips, vehicles online, deliveries today, delays, revenue, requests pendi
 ### 2.2 Control Tower (FR-82)
 Live map of all trips with colour by status + alert panel (SOS first, then incidents, delays, GPS lost, deviation).
 
-### 2.3 RBAC (FR-84)
-Permission-based (`trip.read`, `trip.assign`, `config.write`, …) grouped into roles. Super Admin manages roles.
+### 2.3 RBAC & Strict Admin Role Separation (FR-84)
+1. **`ADMIN_SUPER`:** Creates and manages Admin staff (`ADMIN_OPS`, `ADMIN_FINANCE`, `ADMIN_SUPPORT`), platform Master Data & operational timeouts (`M05`), Partner ERP keys, and system audit/reports. **`ADMIN_SUPER` does NOT onboard Vehicle Owners or add/approve Vehicles.**
+2. **`ADMIN_OPS`:** Onboards & registers **Vehicle Owners (`OWNER`)**, adds **Vehicles** under Owners with all required compliance documents (RC, Insurance, Permit, Fitness, PUC) uploaded to MinIO (`status = 'UNAVAILABLE'`), verifies **Driver KYC** (`drivers.kyc_status = 'VERIFIED'`), and monitors live Control Tower & incidents.
+3. **`ADMIN_FINANCE`:** Escrow, payouts, refunds, and settlements (`M14`).
+4. **`ADMIN_SUPPORT`:** Support tickets, claims assistance, and user account status (`is_active`).
 
 ### 2.4 Audit (FR-85)
 Who, when, IP, entity, before/after JSON; read-only; retained for 8 years.

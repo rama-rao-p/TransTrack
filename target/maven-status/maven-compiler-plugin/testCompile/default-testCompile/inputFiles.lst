@@ -1,0 +1,8 @@
+D:\NewJavaProject\TransTrack\src\test\java\com\transtrack\core\admin\AdminOperationsControllerTest.java
+D:\NewJavaProject\TransTrack\src\test\java\com\transtrack\core\identity\api\AuthControllerTest.java
+D:\NewJavaProject\TransTrack\src\test\java\com\transtrack\core\identity\application\SendOtpUseCaseTest.java
+D:\NewJavaProject\TransTrack\src\test\java\com\transtrack\core\identity\infrastructure\AdminMfaServiceTest.java
+D:\NewJavaProject\TransTrack\src\test\java\com\transtrack\core\identity\infrastructure\NtfyOtpNotificationSenderTest.java
+D:\NewJavaProject\TransTrack\src\test\java\com\transtrack\core\identity\infrastructure\OtpServiceTest.java
+D:\NewJavaProject\TransTrack\src\test\java\com\transtrack\core\identity\infrastructure\RedisOtpRateLimiterTest.java
+D:\NewJavaProject\TransTrack\src\test\java\com\transtrack\core\ModulithArchitectureTest.java

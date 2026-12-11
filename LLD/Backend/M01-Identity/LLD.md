@@ -24,10 +24,17 @@
 2. Max 5 OTPs per phone per hour.
 3. The first OTP verify for a new phone returns `registrationRequired=true`.
 
-### 2.2 Registration & Roles
-1. `API-AUTH-03` sets the name and role(s): `CUSTOMER` / `OWNER` / `DRIVER` (FR-02).
-2. A driver can also be **invited by an owner** (M04), which pre-creates the user.
-3. One user can hold many roles (JWT carries a list).
+### 2.2 Registration & Role Governance
+1. **`users.phone` UNIQUE:** Never create duplicate user accounts for the same mobile number across any role.
+2. **Customer Self-Service (`API-AUTH-03`):** Public registration assigns `CUSTOMER` only (individual goods owners).
+3. **Role-Separated Onboarding:**
+   - **`ADMIN_SUPER`** provisions **`ADMIN_OPS`** (and `ADMIN_FINANCE`, `ADMIN_SUPPORT`) accounts with Email + BCrypt Password + TOTP MFA. `ADMIN_SUPER` does not onboard Owners or Vehicles.
+   - **`ADMIN_OPS`** onboards **Vehicle Owners (`OWNER`)** into the platform.
+   - **`OWNER`** creates or invites **Drivers (`DRIVER`)** in `M04`:
+     - **New phone:** creates `User` + `DRIVER` role + 1:1 `Driver Profile` + `owner_driver_relationships`.
+     - **Existing phone:** reuses existing `User` and sends an OTP / Driver App invitation requiring explicit Driver consent before linking.
+     - **Owner-Driver ("I drive this vehicle myself"):** reuses the Owner's same `User` account by adding `DRIVER` to `user_roles`.
+4. One user can hold multiple roles (JWT carries the full list of granted roles).
 
 ### 2.3 Token Management
 1. Access token (JWT, RS256) **15 min**.
