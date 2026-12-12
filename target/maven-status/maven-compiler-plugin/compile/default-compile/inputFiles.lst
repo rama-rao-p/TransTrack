@@ -2,6 +2,10 @@ D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\admin\AdminGovern
 D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\admin\AdminOperationsController.java
 D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\admin\package-info.java
 D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\CoreApplication.java
+D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\fleet\FleetController.java
+D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\fleet\FleetStore.java
+D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\fleet\package-info.java
+D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\identity\api\AdminOpsOwnerController.java
 D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\identity\api\AdminUserController.java
 D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\identity\api\AdminViewController.java
 D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\identity\api\AuthController.java
@@ -14,8 +18,11 @@ D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\identity\api\dto\
 D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\identity\api\dto\SendOtpResponse.java
 D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\identity\api\dto\VerifyOtpRequest.java
 D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\identity\api\dto\VerifyOtpResponse.java
+D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\identity\api\EnrolledAuthController.java
 D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\identity\api\LocalAdminMfaSetupController.java
 D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\identity\application\AdminLoginUseCase.java
+D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\identity\application\ChangePasswordUseCase.java
+D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\identity\application\CredentialLoginUseCase.java
 D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\identity\application\OtpChallengeStore.java
 D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\identity\application\OtpNotificationSender.java
 D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\identity\application\OtpRateLimiter.java
@@ -25,8 +32,10 @@ D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\identity\applicat
 D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\identity\application\VerifyOtpUseCase.java
 D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\identity\domain\OtpPurpose.java
 D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\identity\domain\Role.java
+D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\identity\domain\RolePortalResolver.java
 D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\identity\domain\User.java
 D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\identity\domain\UserRole.java
+D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\identity\IdentityAccountBridge.java
 D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\identity\infrastructure\AdminMfaService.java
 D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\identity\infrastructure\InMemoryOtpChallengeStore.java
 D:\NewJavaProject\TransTrack\src\main\java\com\transtrack\core\identity\infrastructure\InMemoryOtpRateLimiter.java

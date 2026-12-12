@@ -38,11 +38,13 @@ CREATE TABLE kyc_documents (
     entity_type      VARCHAR(20)  NOT NULL CHECK (entity_type IN ('USER', 'DRIVER', 'VEHICLE')),
     entity_id        UUID         NOT NULL,
     doc_type         VARCHAR(30)  NOT NULL CHECK (doc_type IN (
-        'AADHAAR', 'PAN', 'GST', 'RC_BOOK', 'INSURANCE', 'PERMIT', 'DRIVING_LICENSE'
+        'AADHAAR', 'PAN', 'GST', 'RC_BOOK', 'INSURANCE', 'PERMIT', 'FITNESS', 'PUC', 'DRIVING_LICENSE'
     )),
     doc_number       VARCHAR(80)  NOT NULL,
     file_url         VARCHAR(500) NOT NULL,
-    status           VARCHAR(20)  NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'VERIFIED', 'REJECTED')),
+    status           VARCHAR(20)  NOT NULL DEFAULT 'PENDING' CHECK (status IN (
+        'PENDING', 'AUTO_VERIFIED', 'APPROVED', 'VERIFIED', 'REJECTED', 'EXPIRED'
+    )),
     rejection_reason VARCHAR(500),
     verified_by      UUID         REFERENCES users(id),
     verified_at      TIMESTAMPTZ,

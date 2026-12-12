@@ -10,44 +10,49 @@
   <aside class="sidebar">
     <div class="brand">
       <h1>TransTrack Admin</h1>
-      <p>Control Tower &amp; Governance</p>
+      <p>Role-Separated Governance</p>
     </div>
     <nav class="nav-links" aria-label="Admin sections">
-      <button type="button" class="nav-btn active" data-tab="users">Users &amp; Role Access</button>
-      <button type="button" class="nav-btn" data-tab="vehicles">Vehicle Approvals</button>
-      <button type="button" class="nav-btn" data-tab="drivers">Driver KYC</button>
-      <button type="button" class="nav-btn" data-tab="master">Master Data &amp; Config</button>
-      <button type="button" class="nav-btn" data-tab="audit">Audit Trail</button>
+      <button type="button" class="nav-btn" data-tab="users" id="nav-users">Admin Staff &amp; Access</button>
+      <button type="button" class="nav-btn" data-tab="owners" id="nav-owners" style="display:none;">Onboard Vehicle Owners</button>
+      <button type="button" class="nav-btn" data-tab="vehicles" id="nav-vehicles">Fleet Compliance Registry</button>
+      <button type="button" class="nav-btn" data-tab="drivers" id="nav-drivers">Driver DL Compliance</button>
+      <button type="button" class="nav-btn" data-tab="master" id="nav-master">Master Data &amp; Config</button>
+      <button type="button" class="nav-btn" data-tab="audit" id="nav-audit">Audit Trail</button>
     </nav>
     <div class="sidebar-footer">
-      <div class="admin-badge" id="admin-identity">Super Admin</div>
+      <div class="admin-badge" id="admin-identity">Platform Admin</div>
+      <button type="button" class="logout-btn" data-change-password>Change Password</button>
       <button type="button" class="logout-btn" id="signout-btn">Sign Out</button>
     </div>
   </aside>
 
   <main class="workspace">
     <header class="topbar">
-      <h2 id="section-heading">Users &amp; Role Access</h2>
-      <span class="pill pill-green" id="active-role-pill">ADMIN_SUPER</span>
+      <h2 id="section-heading">Control Tower</h2>
+      <span class="pill pill-green" id="active-role-pill">ADMIN</span>
     </header>
 
     <div class="kpi-strip">
       <div class="kpi-card"><div class="kpi-label">Total Accounts</div><div class="kpi-val" id="kpi-users">0</div></div>
       <div class="kpi-card"><div class="kpi-label">Active Owners</div><div class="kpi-val" id="kpi-owners">0</div></div>
-      <div class="kpi-card"><div class="kpi-label">Pending Vehicles</div><div class="kpi-val" id="kpi-veh-pending">0</div></div>
-      <div class="kpi-card"><div class="kpi-label">Pending Driver KYC</div><div class="kpi-val" id="kpi-drv-pending">0</div></div>
-      <div class="kpi-card"><div class="kpi-label">Verified Fleet</div><div class="kpi-val" id="kpi-verified">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Verified Vehicles</div><div class="kpi-val" id="kpi-veh-verified">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Expired Doc Vehicles</div><div class="kpi-val" id="kpi-veh-expired">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Pending Driver DL</div><div class="kpi-val" id="kpi-drv-pending">0</div></div>
     </div>
 
     <section class="panel-area">
       <div id="global-banner" class="banner" role="alert"></div>
 
-      <!-- TAB 1: USERS & ROLE PROVISIONING -->
-      <div id="tab-users" class="tab-panel active">
-        <div class="card">
+      <!-- TAB: ADMIN_SUPER STAFF & ACCESS -->
+      <div id="tab-users" class="tab-panel">
+        <div class="card" id="super-provision-card">
           <div class="card-head">
-            <h3>Provision User &amp; Grant Role Access</h3>
+            <h3>Provision Admin Staff, Corporate B2B &amp; Partner Access (ADMIN_SUPER Only)</h3>
           </div>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">
+            Super Admin provisions internal Admin staff, B2B Admins, and ERP Partner API keys. Vehicle Owner onboarding and Vehicle registration with 5 compliance documents are performed exclusively by <strong>ADMIN_OPS</strong>.
+          </p>
           <form id="create-user-form" novalidate>
             <div class="grid-form">
               <div class="field">
@@ -56,36 +61,34 @@
                 <div class="field-err" id="err-u-name"></div>
               </div>
               <div class="field">
-                <label for="u-phone">10-Digit Phone</label>
+                <label for="u-phone">10-Digit Phone (Unique)</label>
                 <input id="u-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit mobile">
                 <div class="field-err" id="err-u-phone"></div>
               </div>
               <div class="field">
-                <label for="u-role">Assign Role</label>
+                <label for="u-role">Assign Governance Role</label>
                 <select id="u-role">
-                  <option value="OWNER">OWNER (Vehicle Owner)</option>
-                  <option value="DRIVER">DRIVER (Individual Driver)</option>
-                  <option value="BIZ_ADMIN">BIZ_ADMIN (Corporate Admin)</option>
-                  <option value="PARTNER_API">PARTNER_API (ERP Integration)</option>
                   <option value="ADMIN_OPS">ADMIN_OPS (Operations Admin)</option>
                   <option value="ADMIN_FINANCE">ADMIN_FINANCE (Finance Admin)</option>
                   <option value="ADMIN_SUPPORT">ADMIN_SUPPORT (Support Admin)</option>
                   <option value="ADMIN_SUPER">ADMIN_SUPER (Super Admin)</option>
+                  <option value="BIZ_ADMIN">BIZ_ADMIN (Corporate Admin)</option>
+                  <option value="PARTNER_API">PARTNER_API (ERP Integration)</option>
                 </select>
                 <div class="field-err"></div>
               </div>
-              <div class="field">
-                <label for="u-email">Login Email (Required for Admins)</label>
-                <input id="u-email" type="email" placeholder="Work email">
+              <div class="field" id="email-field-wrap">
+                <label for="u-email">Work Login Email</label>
+                <input id="u-email" type="email" placeholder="Staff login email">
                 <div class="field-err" id="err-u-email"></div>
               </div>
-              <div class="field" id="pw-field-wrap" style="display:none;">
-                <label for="u-password">Admin Password</label>
-                <input id="u-password" type="password" placeholder="Temporary password">
+              <div class="field" id="pw-field-wrap">
+                <label for="u-password">Initial Password</label>
+                <input id="u-password" type="password" placeholder="Initial password" autocomplete="new-password">
                 <div class="field-err" id="err-u-password"></div>
               </div>
               <div class="field">
-                <button type="submit" class="btn" style="height:36px;width:100%;">Create &amp; Grant Access</button>
+                <button type="submit" class="btn" style="height:36px;width:100%;">Provision Account</button>
                 <div class="field-err"></div>
               </div>
             </div>
@@ -93,16 +96,15 @@
         </div>
 
         <div class="card">
-          <div class="card-head">
-            <h3>Platform Directory</h3>
-          </div>
+          <div class="card-head"><h3>Platform Account Directory</h3></div>
           <table>
             <thead>
               <tr>
                 <th>Full Name</th>
+                <th>Username</th>
                 <th>Phone</th>
                 <th>Roles</th>
-                <th>MFA</th>
+                <th>Auth Method</th>
                 <th>Status</th>
                 <th>Action</th>
               </tr>
@@ -112,22 +114,136 @@
         </div>
       </div>
 
-      <!-- TAB 2: VEHICLE APPROVAL REQUESTS -->
-      <div id="tab-vehicles" class="tab-panel">
+      <!-- TAB: ADMIN_OPS VEHICLE OWNER ONBOARDING -->
+      <div id="tab-owners" class="tab-panel">
         <div class="card">
-          <div class="card-head">
-            <h3>Owner Vehicle Registration &amp; Compliance Approvals</h3>
-          </div>
+          <div class="card-head"><h3>Onboard Vehicle Owner (ADMIN_OPS Only · Preserves Unique Phone)</h3></div>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">
+            If the 10-digit phone already belongs to an existing Customer or Driver account, the platform links the <strong>OWNER</strong> role to that same user without creating a duplicate account.
+          </p>
+          <form id="onboard-owner-form" novalidate>
+            <div class="grid-form">
+              <div class="field">
+                <label for="o-name">Owner Full Name</label>
+                <input id="o-name" type="text" placeholder="Fleet Owner Name">
+                <div class="field-err" id="err-o-name"></div>
+              </div>
+              <div class="field">
+                <label for="o-phone">10-Digit Mobile</label>
+                <input id="o-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit mobile">
+                <div class="field-err" id="err-o-phone"></div>
+              </div>
+              <div class="field">
+                <label for="o-kyc-type">KYC Document Type</label>
+                <select id="o-kyc-type">
+                  <option value="PAN">PAN Card</option>
+                  <option value="AADHAAR">Aadhaar</option>
+                  <option value="GSTIN">GSTIN Certificate</option>
+                </select>
+                <div class="field-err"></div>
+              </div>
+              <div class="field">
+                <label for="o-kyc-num">KYC Document Number</label>
+                <input id="o-kyc-num" type="text" placeholder="Document Number">
+                <div class="field-err" id="err-o-kyc"></div>
+              </div>
+              <div class="field">
+                <label for="o-city">City</label>
+                <input id="o-city" type="text" placeholder="City">
+                <div class="field-err"></div>
+              </div>
+              <div class="field">
+                <label for="o-state">State</label>
+                <input id="o-state" type="text" placeholder="State">
+                <div class="field-err"></div>
+              </div>
+              <div class="field">
+                <label for="o-username">Login Username (Optional)</label>
+                <input id="o-username" type="text" placeholder="e.g. suresh.fleet" autocomplete="off">
+                <div class="field-err"></div>
+              </div>
+              <div class="field">
+                <label for="o-password">Initial Password (Optional)</label>
+                <input id="o-password" type="password" placeholder="Initial password" autocomplete="new-password">
+                <div class="field-err"></div>
+              </div>
+              <div class="field">
+                <button type="submit" class="btn btn-green" style="height:36px;width:100%;">Onboard Vehicle Owner</button>
+                <div class="field-err"></div>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Active Vehicle Owners</h3></div>
+          <table>
+            <thead>
+              <tr><th>Owner Name</th><th>Phone</th><th>City</th><th>State</th></tr>
+            </thead>
+            <tbody id="owners-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB: FLEET COMPLIANCE REGISTRY & ADMIN_OPS VEHICLE REGISTRATION -->
+      <div id="tab-vehicles" class="tab-panel">
+        <div class="card" id="ops-vehicle-form-card" style="display:none;">
+          <div class="card-head"><h3>Register Vehicle &amp; Upload 5 Compliance Documents (ADMIN_OPS Only)</h3></div>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">
+            Newly registered vehicles start as <strong>UNAVAILABLE</strong>. Only the Vehicle Owner can toggle <em>Make Available</em> after linking an approved Driver, location, FTL/PTL mode, and freight rates.
+          </p>
+          <form id="register-vehicle-form" novalidate>
+            <div class="grid-form" style="margin-bottom:10px;">
+              <div class="field">
+                <label for="v-owner">Vehicle Owner</label>
+                <select id="v-owner"></select>
+              </div>
+              <div class="field">
+                <label for="v-reg">Registration No (Unique)</label>
+                <input id="v-reg" type="text" placeholder="e.g. TS09UB4455">
+              </div>
+              <div class="field">
+                <label for="v-cat">Category</label>
+                <select id="v-cat"></select>
+              </div>
+              <div class="field">
+                <label for="v-body">Body Type</label>
+                <select id="v-body"></select>
+              </div>
+              <div class="field">
+                <label for="v-kg">Capacity (kg)</label>
+                <input id="v-kg" type="number" min="100" value="12000">
+              </div>
+              <div class="field">
+                <label for="v-m3">Volume (m3)</label>
+                <input id="v-m3" type="number" min="1" step="0.5" value="32">
+              </div>
+            </div>
+            <div style="font-size:12px;font-weight:700;color:var(--navy);margin:8px 0 6px;">Mandatory MinIO Compliance Documents &amp; Expiry Dates</div>
+            <div class="grid-form" style="margin-bottom:12px;">
+              <div class="field"><label>RC Book No &amp; Expiry</label><input id="doc-rc-no" type="text" placeholder="RC Number"><input id="doc-rc-exp" type="date" style="margin-top:4px;"></div>
+              <div class="field"><label>Insurance No &amp; Expiry</label><input id="doc-ins-no" type="text" placeholder="Policy Number"><input id="doc-ins-exp" type="date" style="margin-top:4px;"></div>
+              <div class="field"><label>Permit No &amp; Expiry</label><input id="doc-prm-no" type="text" placeholder="Permit Number"><input id="doc-prm-exp" type="date" style="margin-top:4px;"></div>
+              <div class="field"><label>Fitness No &amp; Expiry</label><input id="doc-fit-no" type="text" placeholder="Fitness Cert No"><input id="doc-fit-exp" type="date" style="margin-top:4px;"></div>
+              <div class="field"><label>PUC No &amp; Expiry</label><input id="doc-puc-no" type="text" placeholder="PUC Cert No"><input id="doc-puc-exp" type="date" style="margin-top:4px;"></div>
+            </div>
+            <button type="submit" class="btn btn-green">Register Vehicle (Starts UNAVAILABLE)</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Onboarded Fleet &amp; 5-Document Compliance Status</h3></div>
           <table>
             <thead>
               <tr>
                 <th>Registration No</th>
                 <th>Owner</th>
-                <th>Category / Body</th>
-                <th>Capacity</th>
-                <th>MinIO Docs</th>
-                <th>Status</th>
-                <th>Decision</th>
+                <th>Category / Capacity</th>
+                <th>5 Compliance Documents (RC, Ins, Permit, Fit, PUC)</th>
+                <th>Owner Listing State</th>
+                <th>Compliance</th>
+                <th>Ops Action</th>
               </tr>
             </thead>
             <tbody id="vehicles-tbody"></tbody>
@@ -135,22 +251,20 @@
         </div>
       </div>
 
-      <!-- TAB 3: DRIVER KYC -->
+      <!-- TAB: DRIVER DL VERIFICATION & COMPLIANCE SUSPENSION -->
       <div id="tab-drivers" class="tab-panel">
         <div class="card">
-          <div class="card-head">
-            <h3>Individual &amp; Hired Driver KYC Queue</h3>
-          </div>
+          <div class="card-head"><h3>Driver License Verification (SARATHI Fallback) &amp; Compliance Suspension</h3></div>
           <table>
             <thead>
               <tr>
                 <th>Driver Name</th>
                 <th>Phone</th>
-                <th>License No</th>
-                <th>Fleet Owner</th>
-                <th>MinIO Docs</th>
+                <th>Unique DL No &amp; Expiry</th>
+                <th>Linked Owner</th>
+                <th>Source</th>
                 <th>KYC Status</th>
-                <th>Decision</th>
+                <th>Governance Action</th>
               </tr>
             </thead>
             <tbody id="drivers-tbody"></tbody>
@@ -158,13 +272,13 @@
         </div>
       </div>
 
-      <!-- TAB 4: MASTER DATA & CONFIG -->
+      <!-- TAB: MASTER DATA & CONFIG -->
       <div id="tab-master" class="tab-panel">
         <div class="card">
-          <div class="card-head"><h3>Operational Thresholds &amp; Geofence Defaults (M05)</h3></div>
+          <div class="card-head"><h3>Operational Thresholds &amp; Geofence Defaults (M05 · ADMIN_SUPER Editable)</h3></div>
           <table>
             <thead>
-              <tr><th>Config Key</th><th>Description</th><th>Value</th><th>Save</th></tr>
+              <tr><th>Config Key</th><th>Description</th><th>Value</th><th>Action</th></tr>
             </thead>
             <tbody id="configs-tbody"></tbody>
           </table>
@@ -197,7 +311,7 @@
         </div>
       </div>
 
-      <!-- TAB 5: AUDIT TRAIL -->
+      <!-- TAB: AUDIT TRAIL -->
       <div id="tab-audit" class="tab-panel">
         <div class="card">
           <div class="card-head"><h3>Governance Audit Log</h3></div>
@@ -218,27 +332,73 @@
       <h3 id="cred-title" style="font-size:15px;color:var(--navy);margin-bottom:8px;">Credentials Provisioned</h3>
       <p id="cred-desc" style="font-size:12px;color:var(--muted);margin-bottom:10px;"></p>
       <img id="cred-qr" alt="New Admin TOTP QR" style="display:none;margin:0 auto 10px;border:1px solid var(--border);border-radius:8px;padding:6px;">
+      <div id="cred-login-info" style="display:none;text-align:left;font-size:12px;background:#f4f6f9;padding:10px;border-radius:8px;margin-bottom:10px;line-height:1.7;"></div>
       <div id="cred-apikey" style="display:none;font-family:monospace;font-size:12px;background:#f4f6f9;padding:8px;border-radius:8px;word-break:break-all;margin-bottom:10px;"></div>
       <button type="button" class="btn" id="close-cred-btn">Done</button>
     </div>
   </div>
 
-  <!-- Rejection Reason Modal -->
-  <div id="reject-modal" class="modal-backdrop">
+  <!-- Reason / Renewal Modal -->
+  <div id="reason-modal" class="modal-backdrop">
     <div class="modal-box">
-      <h3 style="font-size:15px;color:var(--navy);margin-bottom:8px;">Rejection Reason Required</h3>
+      <h3 id="reason-modal-title" style="font-size:15px;color:var(--navy);margin-bottom:8px;">Reason Required</h3>
       <div class="field" style="margin-bottom:12px;">
-        <label for="reject-reason">Provide reason for Owner/Driver notification</label>
-        <input id="reject-reason" type="text" placeholder="e.g. Expired insurance certificate">
-        <div class="field-err" id="err-reject-reason"></div>
+        <label id="reason-modal-label" for="reason-input">Provide compliance reason</label>
+        <input id="reason-input" type="text" placeholder="Enter reason">
+        <div class="field-err" id="err-reason-input"></div>
       </div>
       <div style="display:flex;gap:8px;justify-content:flex-end;">
-        <button type="button" class="btn btn-outline" id="cancel-reject-btn">Cancel</button>
-        <button type="button" class="btn btn-red" id="confirm-reject-btn">Confirm Reject</button>
+        <button type="button" class="btn btn-outline" id="cancel-reason-btn">Cancel</button>
+        <button type="button" class="btn btn-red" id="confirm-reason-btn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="renew-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <h3 style="font-size:15px;color:var(--navy);margin-bottom:8px;">Renew Expired Compliance Document</h3>
+      <div class="field" style="margin-bottom:8px;">
+        <label for="renew-doc-type">Document Type</label>
+        <select id="renew-doc-type">
+          <option value="INSURANCE">INSURANCE</option>
+          <option value="RC_BOOK">RC_BOOK</option>
+          <option value="PERMIT">PERMIT</option>
+          <option value="FITNESS">FITNESS</option>
+          <option value="PUC">PUC</option>
+        </select>
+      </div>
+      <div class="field" style="margin-bottom:8px;">
+        <label for="renew-doc-no">Renewed Document Number</label>
+        <input id="renew-doc-no" type="text" placeholder="Updated policy/cert number">
+      </div>
+      <div class="field" style="margin-bottom:12px;">
+        <label for="renew-doc-exp">New Expiry Date</label>
+        <input id="renew-doc-exp" type="date">
+        <div class="field-err" id="err-renew"></div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" class="btn btn-outline" id="cancel-renew-btn">Cancel</button>
+        <button type="button" class="btn btn-green" id="confirm-renew-btn">Approve Renewal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Permanent Account Termination Confirmation Modal -->
+  <div id="terminate-modal" class="modal-backdrop">
+    <div class="modal-box" style="max-width:400px;">
+      <h3 style="font-size:15px;color:var(--red);margin-bottom:10px;">Permanent Account Termination</h3>
+      <p style="font-size:13px;color:var(--text);font-weight:600;line-height:1.5;margin-bottom:16px;">
+        Are you sure you want to permanently delete this user from the database?
+      </p>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" class="btn btn-outline" id="cancel-terminate-btn">No, Cancel</button>
+        <button type="button" class="btn btn-red" id="confirm-terminate-btn">Yes, Terminate</button>
       </div>
     </div>
   </div>
 
   <script src="/admin/dashboard.js"></script>
+  <script src="/portal/portal.js"></script>
+  <script>window.TTPortal.init({ allowedRoles: ['ADMIN_SUPER', 'ADMIN_OPS'], tabs: false });</script>
 </body>
 </html>

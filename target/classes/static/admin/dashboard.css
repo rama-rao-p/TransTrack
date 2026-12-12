@@ -151,6 +151,26 @@ th { font-size: 11px; text-transform: uppercase; color: var(--muted); }
   color: var(--navy);
   border: 1px solid var(--border);
 }
+.btn-terminate {
+  background: #fff5f5;
+  color: #991b1b;
+  border: 1px solid #dc2626;
+}
+.btn-terminate:hover {
+  background: #991b1b;
+  color: #fff;
+}
+.warn-box {
+  background: #fff5f5;
+  border: 1px solid #fecaca;
+  border-left: 4px solid var(--red);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #7f1d1d;
+  margin-bottom: 14px;
+}
 .grid-form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));

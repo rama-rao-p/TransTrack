@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TransTrack Vehicle Owner Portal</title>
+  <link rel="stylesheet" href="/admin/dashboard.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <h1>TransTrack Owner</h1>
+      <p>Fleet, Drivers &amp; Booking Decisions</p>
+    </div>
+    <nav class="nav-links" aria-label="Owner sections">
+      <button type="button" class="nav-btn" data-tab="fleet">My Vehicles</button>
+      <button type="button" class="nav-btn" data-tab="drivers">My Drivers</button>
+      <button type="button" class="nav-btn" data-tab="requests">Booking Requests</button>
+      <button type="button" class="nav-btn" data-tab="trips">Active Trips &amp; Return Loads</button>
+      <button type="button" class="nav-btn" data-tab="earnings">Earnings &amp; Payouts</button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="admin-badge" data-user-name>Vehicle Owner</div>
+      <button type="button" class="logout-btn" data-change-password>Change Password</button>
+      <button type="button" class="logout-btn" data-signout>Sign Out</button>
+    </div>
+  </aside>
+
+  <main class="workspace">
+    <header class="topbar">
+      <h2 id="section-heading">My Vehicles</h2>
+      <span class="pill pill-green" data-user-roles>OWNER</span>
+    </header>
+
+    <div class="kpi-strip">
+      <div class="kpi-card"><div class="kpi-label">My Vehicles</div><div class="kpi-val" id="kpi-veh-total">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Available Now</div><div class="kpi-val" id="kpi-veh-avail">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Linked Drivers</div><div class="kpi-val" id="kpi-drv-total">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Pending Requests</div><div class="kpi-val">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Net Earnings</div><div class="kpi-val">&#8377;0</div></div>
+    </div>
+
+    <section class="panel-area">
+      <div id="owner-banner" class="banner" role="alert"></div>
+
+      <div id="tab-fleet" class="tab-panel">
+        <div class="card">
+          <div class="card-head"><h3>Registered Fleet &amp; 6-Point Availability Control</h3></div>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+            Vehicles registered by ADMIN_OPS start <strong>UNAVAILABLE</strong>. Assign an active driver and configure FTL/PTL rate &amp; location to make a vehicle <strong>AVAILABLE</strong> to Customers.
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>Plate #</th>
+                <th>Category &amp; Capacity</th>
+                <th>Assigned Driver</th>
+                <th>Listing Config</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="owner-vehicles-body">
+              <tr><td colspan="6" style="color:var(--muted);">Loading vehicles...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-drivers" class="tab-panel">
+        <div class="card">
+          <div class="card-head">
+            <h3>Add or Invite Driver</h3>
+            <button type="button" class="btn btn-outline" id="self-driver-btn">I Drive This Vehicle Myself</button>
+          </div>
+          <form id="invite-driver-form" novalidate>
+            <div class="grid-form">
+              <div class="field">
+                <label for="d-name">Driver Full Name</label>
+                <input id="d-name" type="text" placeholder="Full Name">
+              </div>
+              <div class="field">
+                <label for="d-phone">10-Digit Phone</label>
+                <input id="d-phone" type="tel" maxlength="10" placeholder="10-digit mobile">
+              </div>
+              <div class="field">
+                <label for="d-dl">Driving Licence #</label>
+                <input id="d-dl" type="text" placeholder="e.g. KA0120200045678">
+              </div>
+              <div class="field">
+                <label for="d-exp">DL Expiry Date</label>
+                <input id="d-exp" type="date">
+              </div>
+              <div class="field">
+                <button type="submit" class="btn" style="height:36px;width:100%;">Invite / Add Driver</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>My Fleet Drivers &amp; Consent Status</h3></div>
+          <table>
+            <thead><tr><th>Driver</th><th>Phone</th><th>DL #</th><th>KYC</th><th>Link Status</th></tr></thead>
+            <tbody id="owner-drivers-body">
+              <tr><td colspan="5" style="color:var(--muted);">No drivers linked yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-requests" class="tab-panel">
+        <div class="card">
+          <div class="card-head"><h3>Incoming Booking Requests</h3></div>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+            Vehicle Owners always decide on every booking request: Accept, Reject, Counter-Offer, or Hold.
+          </p>
+          <table>
+            <thead><tr><th>Request ID</th><th>Customer</th><th>Route</th><th>Load</th><th>Offered Fare</th><th>Action</th></tr></thead>
+            <tbody><tr><td colspan="6" style="color:var(--muted);">No incoming booking requests.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-trips" class="tab-panel">
+        <div class="card">
+          <div class="card-head"><h3>Active Trips &amp; Return-Load Opportunities</h3></div>
+          <table>
+            <thead><tr><th>Trip ID</th><th>Vehicle</th><th>Driver</th><th>Current Location</th><th>Status</th></tr></thead>
+            <tbody><tr><td colspan="5" style="color:var(--muted);">No active trips right now.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-earnings" class="tab-panel">
+        <div class="card">
+          <div class="card-head"><h3>Escrow Releases &amp; Payout History</h3></div>
+          <table>
+            <thead><tr><th>Payout ID</th><th>Trips</th><th>Gross</th><th>Commission</th><th>Net Paid</th><th>Status</th></tr></thead>
+            <tbody><tr><td colspan="6" style="color:var(--muted);">No payouts recorded yet.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/portal/portal.js"></script>
+  <script>
+    const portal = window.TTPortal.init({ allowedRoles: ['OWNER', 'ADMIN_SUPER'] });
+    if (portal) {
+      const banner = document.getElementById('owner-banner');
+      function flash(kind, msg) {
+        banner.className = `banner show ${kind}`;
+        banner.textContent = msg;
+        setTimeout(() => banner.classList.remove('show'), 6000);
+      }
+
+      let cachedDrivers = [];
+
+      async function loadFleet() {
+        const [vehicles, drivers] = await Promise.all([
+          portal.api('/api/v1/vehicles').catch(() => []),
+          portal.api('/api/v1/drivers').catch(() => [])
+        ]);
+        cachedDrivers = drivers || [];
+
+        document.getElementById('kpi-veh-total').textContent = (vehicles || []).length;
+        document.getElementById('kpi-veh-avail').textContent = (vehicles || []).filter((v) => v.status === 'AVAILABLE').length;
+        document.getElementById('kpi-drv-total').textContent = cachedDrivers.length;
+
+        const drvBody = document.getElementById('owner-drivers-body');
+        if (!cachedDrivers.length) {
+          drvBody.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">No drivers linked yet.</td></tr>';
+        } else {
+          drvBody.innerHTML = cachedDrivers.map((d) => `
+            <tr>
+              <td><strong>${d.fullName}</strong>${d.isSelfDriver ? ' <span class="pill pill-green">SELF</span>' : ''}</td>
+              <td>${d.phone || '—'}</td>
+              <td>${d.licenseNumber || '—'}</td>
+              <td><span class="pill ${d.kycStatus === 'APPROVED' ? 'pill-green' : 'pill-amber'}">${d.kycStatus}</span></td>
+              <td><span class="pill ${d.relationshipStatus === 'ACTIVE' ? 'pill-green' : 'pill-amber'}">${d.relationshipStatus}</span></td>
+            </tr>
+          `).join('');
+        }
+
+        const vehBody = document.getElementById('owner-vehicles-body');
+        if (!vehicles || !vehicles.length) {
+          vehBody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);">No vehicles registered under your account yet. Contact ADMIN_OPS.</td></tr>';
+          return;
+        }
+
+        const activeDrivers = cachedDrivers.filter((d) => d.relationshipStatus === 'ACTIVE');
+        vehBody.innerHTML = vehicles.map((v) => {
+          const driverOptions = activeDrivers.map((d) =>
+            `<option value="${d.driverUserId}" ${v.assignedDriverId === d.driverUserId ? 'selected' : ''}>${d.fullName}</option>`
+          ).join('');
+          const isAvail = v.status === 'AVAILABLE';
+          return `
+            <tr>
+              <td><strong>${v.registrationNo}</strong></td>
+              <td>${v.categoryCode} · ${v.capacityKg} kg</td>
+              <td>
+                <select class="assign-driver-sel" data-veh="${v.vehicleId}" style="padding:4px 6px;border-radius:6px;border:1px solid var(--border);font-size:12px;">
+                  <option value="">-- Select Driver --</option>
+                  ${driverOptions}
+                </select>
+              </td>
+              <td>
+                <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                  <select class="cfg-load" data-veh="${v.vehicleId}" style="padding:3px 5px;border:1px solid var(--border);border-radius:6px;font-size:11px;">
+                    <option value="FTL" ${v.loadType === 'FTL' ? 'selected' : ''}>FTL</option>
+                    <option value="PTL" ${v.loadType === 'PTL' ? 'selected' : ''}>PTL</option>
+                  </select>
+                  <input class="cfg-loc" data-veh="${v.vehicleId}" type="text" placeholder="City" value="${v.availableLocation || ''}" style="width:85px;padding:3px 6px;border:1px solid var(--border);border-radius:6px;font-size:11px;">
+                  <input class="cfg-price" data-veh="${v.vehicleId}" type="number" placeholder="Rate" value="${v.priceAmount || ''}" style="width:75px;padding:3px 6px;border:1px solid var(--border);border-radius:6px;font-size:11px;">
+                </div>
+              </td>
+              <td><span class="pill ${isAvail ? 'pill-green' : 'pill-amber'}">${v.status}</span></td>
+              <td>
+                <button type="button" class="btn ${isAvail ? 'btn-outline' : 'btn-green'} toggle-avail-btn" data-veh="${v.vehicleId}" data-avail="${!isAvail}" style="padding:5px 10px;font-size:11px;">
+                  ${isAvail ? 'Make Unavailable' : 'Make Available'}
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        vehBody.querySelectorAll('.assign-driver-sel').forEach((sel) => {
+          sel.addEventListener('change', async () => {
+            if (!sel.value) return;
+            try {
+              await portal.api(`/api/v1/vehicles/${sel.dataset.veh}/assign-driver`, {
+                method: 'POST',
+                body: JSON.stringify({ driverUserId: sel.value })
+              });
+              flash('ok', 'Driver assigned to vehicle');
+              await loadFleet();
+            } catch (err) {
+              flash('err', err.message);
+            }
+          });
+        });
+
+        vehBody.querySelectorAll('.toggle-avail-btn').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const vid = btn.dataset.veh;
+            const nextAvail = btn.dataset.avail === 'true';
+            const loadType = vehBody.querySelector(`.cfg-load[data-veh="${vid}"]`).value;
+            const availableLocation = vehBody.querySelector(`.cfg-loc[data-veh="${vid}"]`).value.trim();
+            const priceVal = vehBody.querySelector(`.cfg-price[data-veh="${vid}"]`).value;
+            const res = await fetch(`/api/v1/vehicles/${vid}/availability`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${portal.token}` },
+              body: JSON.stringify({
+                available: nextAvail,
+                loadType,
+                priceModel: 'PER_TRIP',
+                priceAmount: priceVal ? Number(priceVal) : null,
+                availableLocation
+              })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.status === 422 && data.missingRequirements) {
+              flash('err', 'Cannot make available: ' + data.missingRequirements.join('; '));
+              return;
+            }
+            if (!res.ok) {
+              flash('err', data.message || 'Unable to update availability');
+              return;
+            }
+            flash('ok', `Vehicle status updated to ${data.status}`);
+            await loadFleet();
+          });
+        });
+      }
+
+      document.getElementById('invite-driver-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          const res = await portal.api('/api/v1/drivers/invite', {
+            method: 'POST',
+            body: JSON.stringify({
+              fullName: document.getElementById('d-name').value.trim(),
+              phone: document.getElementById('d-phone').value.trim(),
+              licenseNumber: document.getElementById('d-dl').value.trim() || null,
+              licenseExpiry: document.getElementById('d-exp').value || null,
+              selfDriver: false
+            })
+          });
+          flash('ok', `Driver ${res.fullName} added (${res.relationshipStatus})`);
+          e.target.reset();
+          await loadFleet();
+        } catch (err) {
+          flash('err', err.message);
+        }
+      });
+
+      document.getElementById('self-driver-btn').addEventListener('click', async () => {
+        try {
+          const res = await portal.api('/api/v1/drivers/invite', {
+            method: 'POST',
+            body: JSON.stringify({ selfDriver: true })
+          });
+          flash('ok', `Owner-Driver mode enabled for ${res.fullName}`);
+          await loadFleet();
+        } catch (err) {
+          flash('err', err.message);
+        }
+      });
+
+      loadFleet();
+    }
+  </script>
+</body>
+</html>

@@ -209,6 +209,38 @@ public class FleetStore {
         return new AvailabilityResult(true, "AVAILABLE", List.of(), toOwnerVehicleView(vehicle));
     }
 
+    public synchronized Optional<VehicleListing> findListingById(UUID listingId) {
+        return listingsByVehicleId.values().stream()
+                .filter(l -> l.listingId().equals(listingId))
+                .findFirst();
+    }
+
+    public synchronized void markListingBookedOrReduceCapacity(UUID listingId, int bookedKg) {
+        VehicleListing listing = findListingById(listingId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ERR-LST-NOT_FOUND", "Listing not found"));
+        if (!"ACTIVE".equals(listing.status())) {
+            throw new ApiException(HttpStatus.CONFLICT, "ERR-REQ-INVALID_STATE",
+                    "Listing is no longer ACTIVE (status: " + listing.status() + ")");
+        }
+        if ("FTL".equals(listing.loadType())) {
+            listingsByVehicleId.put(listing.vehicleId(), new VehicleListing(
+                    listing.listingId(), listing.vehicleId(), listing.ownerId(), listing.ownerName(),
+                    listing.registrationNo(), listing.categoryCode(), listing.bodyTypeCode(),
+                    listing.loadType(), listing.priceModel(), listing.priceAmount(),
+                    0, listing.capacityM3(), listing.availableLocation(),
+                    "BOOKED", Instant.now()));
+            return;
+        }
+        int remaining = Math.max(0, listing.capacityKg() - bookedKg);
+        String nextStatus = remaining == 0 ? "BOOKED" : "ACTIVE";
+        listingsByVehicleId.put(listing.vehicleId(), new VehicleListing(
+                listing.listingId(), listing.vehicleId(), listing.ownerId(), listing.ownerName(),
+                listing.registrationNo(), listing.categoryCode(), listing.bodyTypeCode(),
+                listing.loadType(), listing.priceModel(), listing.priceAmount(),
+                remaining, listing.capacityM3(), listing.availableLocation(),
+                nextStatus, Instant.now()));
+    }
+
     public synchronized List<PublicListingView> searchAvailableListings(String loadType, String city, Integer minCapacityKg) {
         return listingsByVehicleId.values().stream()
                 .filter(l -> "ACTIVE".equals(l.status()))

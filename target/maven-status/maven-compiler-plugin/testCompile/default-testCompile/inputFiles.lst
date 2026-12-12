@@ -1,4 +1,6 @@
 D:\NewJavaProject\TransTrack\src\test\java\com\transtrack\core\admin\AdminOperationsControllerTest.java
+D:\NewJavaProject\TransTrack\src\test\java\com\transtrack\core\fleet\FleetControllerTest.java
+D:\NewJavaProject\TransTrack\src\test\java\com\transtrack\core\identity\api\AdminUserControllerTest.java
 D:\NewJavaProject\TransTrack\src\test\java\com\transtrack\core\identity\api\AuthControllerTest.java
 D:\NewJavaProject\TransTrack\src\test\java\com\transtrack\core\identity\application\SendOtpUseCaseTest.java
 D:\NewJavaProject\TransTrack\src\test\java\com\transtrack\core\identity\infrastructure\AdminMfaServiceTest.java

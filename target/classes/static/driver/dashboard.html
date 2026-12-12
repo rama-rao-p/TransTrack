@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TransTrack Driver Portal</title>
+  <link rel="stylesheet" href="/admin/dashboard.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <h1>TransTrack Driver</h1>
+      <p>Trips, POD &amp; Compliance</p>
+    </div>
+    <nav class="nav-links" aria-label="Driver sections">
+      <button type="button" class="nav-btn" data-tab="owners">Fleet Owner Invitations</button>
+      <button type="button" class="nav-btn" data-tab="trips">Assigned Trips</button>
+      <button type="button" class="nav-btn" data-tab="compliance">DL &amp; KYC Status</button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="admin-badge" data-user-name>Driver</div>
+      <button type="button" class="logout-btn" data-change-password>Change Password</button>
+      <button type="button" class="logout-btn" data-signout>Sign Out</button>
+    </div>
+  </aside>
+
+  <main class="workspace">
+    <header class="topbar">
+      <h2 id="section-heading">Fleet Owner Invitations</h2>
+      <span class="pill pill-green" data-user-roles>DRIVER</span>
+    </header>
+
+    <div class="kpi-strip">
+      <div class="kpi-card"><div class="kpi-label">Active Trip</div><div class="kpi-val">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Completed Trips</div><div class="kpi-val">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Linked Owners</div><div class="kpi-val" id="kpi-linked-owners">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Pending Invites</div><div class="kpi-val" id="kpi-pending-invites">0</div></div>
+    </div>
+
+    <section class="panel-area">
+      <div id="driver-banner" class="banner" role="alert"></div>
+
+      <div id="tab-owners" class="tab-panel">
+        <div class="card">
+          <div class="card-head"><h3>Fleet Owner Links &amp; Explicit Consent</h3></div>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+            Owner invitations require your explicit consent before your Driver profile is linked to their fleet.
+          </p>
+          <table>
+            <thead><tr><th>Owner</th><th>DL Status</th><th>Relationship Status</th><th>Action</th></tr></thead>
+            <tbody id="driver-invites-body">
+              <tr><td colspan="4" style="color:var(--muted);">Loading invitations...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-trips" class="tab-panel">
+        <div class="card">
+          <div class="card-head"><h3>Assigned &amp; Upcoming Trips</h3></div>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+            Live GPS batch pings, Delivery OTP verification, and Proof of Delivery (POD) capture run on the TransTrack Driver Mobile App.
+          </p>
+          <table>
+            <thead><tr><th>Trip ID</th><th>Vehicle</th><th>Pickup</th><th>Drop</th><th>Status</th></tr></thead>
+            <tbody><tr><td colspan="5" style="color:var(--muted);">No trips assigned right now.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-compliance" class="tab-panel">
+        <div class="card">
+          <div class="card-head"><h3>Driving Licence &amp; KYC Compliance</h3></div>
+          <p style="font-size:12px;color:var(--muted);">Your Driving Licence verification is reviewed by ADMIN_OPS.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/portal/portal.js"></script>
+  <script>
+    const portal = window.TTPortal.init({ allowedRoles: ['DRIVER', 'OWNER', 'ADMIN_SUPER'] });
+    if (portal) {
+      const banner = document.getElementById('driver-banner');
+      function flash(kind, msg) {
+        banner.className = `banner show ${kind}`;
+        banner.textContent = msg;
+        setTimeout(() => banner.classList.remove('show'), 4500);
+      }
+
+      async function loadInvites() {
+        const list = await portal.api('/api/v1/drivers/invitations').catch(() => []);
+        const activeCount = list.filter((i) => i.relationshipStatus === 'ACTIVE').length;
+        const pendingCount = list.filter((i) => i.relationshipStatus === 'INVITED').length;
+        document.getElementById('kpi-linked-owners').textContent = activeCount;
+        document.getElementById('kpi-pending-invites').textContent = pendingCount;
+
+        const tbody = document.getElementById('driver-invites-body');
+        if (!list.length) {
+          tbody.innerHTML = '<tr><td colspan="4" style="color:var(--muted);">No owner invitations yet.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = list.map((item) => `
+          <tr>
+            <td><strong>${item.ownerName || 'Owner'}</strong></td>
+            <td><span class="pill ${item.kycStatus === 'APPROVED' ? 'pill-green' : 'pill-amber'}">${item.kycStatus}</span></td>
+            <td><span class="pill ${item.relationshipStatus === 'ACTIVE' ? 'pill-green' : 'pill-amber'}">${item.relationshipStatus}</span></td>
+            <td>
+              ${item.relationshipStatus === 'INVITED'
+                ? `<button type="button" class="btn btn-green accept-inv-btn" data-id="${item.linkId}" style="padding:5px 10px;font-size:11px;">Accept Consent</button>`
+                : '—'}
+            </td>
+          </tr>
+        `).join('');
+
+        tbody.querySelectorAll('.accept-inv-btn').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            try {
+              await portal.api(`/api/v1/drivers/invitations/${btn.dataset.id}/accept`, { method: 'POST' });
+              flash('ok', 'Owner invitation accepted');
+              await loadInvites();
+            } catch (err) {
+              flash('err', err.message);
+            }
+          });
+        });
+      }
+
+      loadInvites();
+    }
+  </script>
+</body>
+</html>
