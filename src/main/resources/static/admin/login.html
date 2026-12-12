@@ -244,10 +244,15 @@
             userId: data.userId,
             fullName: data.fullName,
             email: data.email,
-            roles: data.roles
+            roles: data.roles,
+            mustChangePassword: !!data.mustChangePassword
           }));
           showBanner('success', 'Admin signed in successfully — redirecting...');
-          window.location.href = '/admin/dashboard.html';
+          const roles = data.roles || [];
+          const target = roles.includes('ADMIN_SUPER') || roles.includes('ADMIN_OPS') ? '/admin/dashboard.html'
+            : roles.includes('ADMIN_FINANCE') ? '/admin/finance.html'
+            : roles.includes('ADMIN_SUPPORT') ? '/admin/support.html' : '/admin/dashboard.html';
+          window.location.href = target;
         } else {
           if (data.code === 'ERR-AUTH-OTP_INVALID') {
             showBanner('error', 'Invalid TOTP');

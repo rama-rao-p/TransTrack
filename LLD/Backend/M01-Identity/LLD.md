@@ -9,7 +9,7 @@
 | Purpose | Sign up and log in with mobile OTP, issue tokens, manage roles and sessions |
 | Requirements | FR-01, FR-02, FR-05, FR-06, FR-84 (admin roles), NFR-04 |
 | Web Screens | WS-COM-01, WS-COM-02, WS-ADM-21 |
-| APIs | API-AUTH-01 … API-AUTH-08 |
+| APIs | API-AUTH-01 … API-AUTH-09 |
 | Tables | T-users, T-user_roles, T-otp_challenges, T-refresh_tokens, T-devices |
 | Events | EVT-01 UserRegistered |
 | Config | CFG-23 (OTP), CFG-30 (token/session) |
@@ -28,8 +28,8 @@
 1. **`users.phone` UNIQUE:** Never create duplicate user accounts for the same mobile number across any role.
 2. **Customer Self-Service (`API-AUTH-03`):** Public registration assigns `CUSTOMER` only (individual goods owners).
 3. **Role-Separated Onboarding:**
-   - **`ADMIN_SUPER`** provisions **`ADMIN_OPS`** (and `ADMIN_FINANCE`, `ADMIN_SUPPORT`) accounts with Email + BCrypt Password + TOTP MFA. `ADMIN_SUPER` does not onboard Owners or Vehicles.
-   - **`ADMIN_OPS`** onboards **Vehicle Owners (`OWNER`)** into the platform.
+   - **`ADMIN_SUPER`** provisions **`ADMIN_OPS`** (plus `ADMIN_FINANCE`, `ADMIN_SUPPORT`, and `BIZ_ADMIN`) accounts with unique **`username`** (and/or `email`), an Admin-assigned initial **BCrypt `password_hash`**, `must_change_password = TRUE`, and TOTP MFA (for `ADMIN_*`). `ADMIN_SUPER` does not onboard Owners or Vehicles.
+   - **`ADMIN_OPS`** onboards **Vehicle Owners (`OWNER`)** into the platform (with optional `username` + initial `password_hash` and `must_change_password = TRUE`, while preserving `users.phone UNIQUE`).
    - **`OWNER`** creates or invites **Drivers (`DRIVER`)** in `M04`:
      - **New phone:** creates `User` + `DRIVER` role + 1:1 `Driver Profile` + `owner_driver_relationships`.
      - **Existing phone:** reuses existing `User` and sends an OTP / Driver App invitation requiring explicit Driver consent before linking.
@@ -42,10 +42,21 @@
 3. **Logout all devices** (FR-05) revokes all refresh tokens of the user.
 4. Web session times out after **30 min idle**.
 
-### 2.4 Admin Authentication
-1. Admin login = email + password (BCrypt) + **TOTP MFA** (API-AUTH-07).
-2. Email/password and Google/Apple sign-in are optional (FR-01).
-3. `API-AUTH-08` links them to the same user by verified phone.
+### 2.4 Unified Customer-Login Credential Identification, Instant HTML Routing & Password Change
+1. **Single Login Entry Point (`/` / `/index.html`):**
+   - Self-service individual **Customers (`CUSTOMER`)** authenticate via **Mobile + 6-Digit OTP** (`API-AUTH-01`, `API-AUTH-02`).
+   - All **Admin-enrolled users** (`ADMIN_SUPER`, `ADMIN_OPS`, `ADMIN_FINANCE`, `ADMIN_SUPPORT`, `BIZ_ADMIN`, `BIZ_*`, and credential-provisioned `OWNER` accounts) can log in directly on the **Customer Login page (`/`)** using their **Username (or Email) & Password** (`API-AUTH-07`: `POST /api/v1/auth/login/credentials`). If `users.mfa_enabled = TRUE` (Admin accounts), the 6-digit TOTP code is verified in the same flow (or `/admin/login` direct entry).
+2. **Zero-Friction Role Identification & Direct HTML Navigation (`redirectUrl`):**
+   - Upon matching `username`/`email` + `BCrypt(password)` against `users` in PostgreSQL, the backend immediately queries `user_roles` and computes a deterministic `redirectUrl` so the browser navigates straight to the user's respective HTML workspace with **zero intermediate screens or time waste**:
+     - `ADMIN_SUPER`, `ADMIN_OPS`, `ADMIN_FINANCE`, `ADMIN_SUPPORT` → `/admin/dashboard.html`
+     - `BIZ_ADMIN`, `BIZ_BOOKER`, `BIZ_APPROVER`, `BIZ_FINANCE`, `BIZ_VIEWER` → `/business/dashboard.html`
+     - `OWNER` → `/owner/dashboard.html`
+     - `CUSTOMER` → `/customer/dashboard.html`
+3. **Mandatory / Self-Service Change Password for Admin-Created Passwords (`API-AUTH-09`):**
+   - Whenever an Admin creates or resets a user's password, `users.must_change_password` is set to `TRUE`.
+   - Login returns `mustChangePassword: true` so the target HTML page immediately surfaces a **Change Password** modal/option (and keeps **Change Password** permanently accessible in the portal header).
+   - `POST /api/v1/auth/password/change` verifies `currentPassword`, validates strong `newPassword` rules (min 8 chars, upper, lower, digit, special character, `newPassword != currentPassword`), updates `users.password_hash` (BCrypt), sets `must_change_password = FALSE` and `password_changed_at = NOW()`, revokes other refresh tokens, and logs an audit event.
+4. Social sign-in (`API-AUTH-08`) remains optional (FR-01) and links to the same `users` account by verified phone.
 
 ---
 
@@ -61,7 +72,8 @@ com.transtrack.core.identity/
 │   │   ├── RegisterRequest.java
 │   │   ├── RefreshTokenRequest.java
 │   │   ├── LogoutRequest.java
-│   │   ├── AdminLoginRequest.java
+│   │   ├── CredentialLoginRequest.java
+│   │   ├── ChangePasswordRequest.java
 │   │   ├── SocialLoginRequest.java
 │   │   ├── AuthResponse.java
 │   │   └── UserResponse.java
@@ -72,7 +84,8 @@ com.transtrack.core.identity/
 │   ├── RegisterUseCase.java
 │   ├── RefreshTokenUseCase.java
 │   ├── LogoutUseCase.java
-│   ├── AdminLoginUseCase.java
+│   ├── CredentialLoginUseCase.java
+│   ├── ChangePasswordUseCase.java
 │   ├── SocialLoginUseCase.java
 │   └── LogoutAllDevicesUseCase.java
 ├── domain/
@@ -240,27 +253,33 @@ errors: []
 requirements: [FR-05]
 ```
 
-### 4.7 API-AUTH-07: Admin Login
+### 4.7 API-AUTH-07: Unified Credential Login (Customer Login Page -> Instant Role Redirect)
 ```yaml
 api_id: API-AUTH-07
-name: Admin Login (Email + Password + MFA)
+name: Unified Username & Password Login (Customer Login Entry + Instant Portal Redirect)
 method: POST
-path: /api/v1/auth/admin/login
+path: /api/v1/auth/login/credentials  (alias: /api/v1/auth/admin/login)
 roles: [PUBLIC]
 headers: { Idempotency-Key: <uuid> }
 request_body:
-  email: string
-  password: string
-  totp: string (6 digits)
+  username: string (matches users.username case-insensitively, users.email, or users.phone)
+  password: string (BCrypt-verified against users.password_hash)
+  totp: string (6 digits, required when users.mfa_enabled == true)
 validations:
-  - user exists with admin role
+  - user exists in T-users, status/is_active == ACTIVE, and password_hash is present
   - BCrypt password matches
-  - TOTP valid (window ±1)
+  - if user.mfa_enabled == true: TOTP valid (RFC 6238 window ±1, replay-protected)
 effects:
+  - load all granted roles from T-user_roles
+  - resolve deterministic target HTML page (redirectUrl):
+      ADMIN_* -> /admin/dashboard.html
+      BIZ_*   -> /business/dashboard.html
+      OWNER   -> /owner/dashboard.html
+      CUSTOMER -> /customer/dashboard.html
   - issue access + refresh tokens
-response_200: { accessToken, refreshToken, user, roles, serverTime }
-errors: [ERR-AUTH-OTP_INVALID, ERR-AUTH-ROLE_NOT_ALLOWED]
-requirements: [FR-84]
+response_200: { accessToken, refreshToken, user, roles, redirectUrl, mustChangePassword, serverTime }
+errors: [ERR-AUTH-INVALID_CREDENTIALS, ERR-AUTH-MFA_REQUIRED, ERR-AUTH-OTP_INVALID, ERR-AUTH-ACCOUNT_INACTIVE]
+requirements: [FR-01, FR-84]
 ```
 
 ### 4.8 API-AUTH-08: Social Login
@@ -286,6 +305,31 @@ errors: [ERR-VALIDATION]
 requirements: [FR-01]
 ```
 
+### 4.9 API-AUTH-09: Change Password (Self-Service for Admin-Enrolled Users)
+```yaml
+api_id: API-AUTH-09
+name: Change Password
+method: POST
+path: /api/v1/auth/password/change
+roles: [ADMIN_SUPER, ADMIN_OPS, ADMIN_FINANCE, ADMIN_SUPPORT, BIZ_ADMIN, BIZ_BOOKER, BIZ_APPROVER, BIZ_FINANCE, BIZ_VIEWER, OWNER, CUSTOMER]
+headers: { Authorization: Bearer <jwt>, Idempotency-Key: <uuid> }
+request_body:
+  currentPassword: string (required)
+  newPassword: string (required, min 8 chars, upper + lower + digit + special, != currentPassword)
+validations:
+  - caller authenticated and active
+  - BCrypt(currentPassword) matches users.password_hash
+  - newPassword meets complexity policy and differs from currentPassword
+effects:
+  - update users.password_hash = BCrypt(newPassword)
+  - set users.must_change_password = false, users.password_changed_at = now()
+  - revoke refresh tokens on other devices
+  - write audit log entry PASSWORD_CHANGED
+response_200: { changed: true, mustChangePassword: false, passwordChangedAt, serverTime }
+errors: [ERR-AUTH-INVALID_CREDENTIALS, ERR-VALIDATION]
+requirements: [FR-01, FR-84, NFR-04]
+```
+
 ---
 
 ## 5. Database Schema (DDL)
@@ -293,21 +337,28 @@ requirements: [FR-01]
 ```sql
 -- V01__identity_users.sql
 CREATE TABLE users (
-    id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    phone           varchar(20) NOT NULL UNIQUE,
-    name            varchar(100),
-    email           varchar(255),
-    photo_file_id   uuid,
-    language        varchar(10) NOT NULL DEFAULT 'en',
-    status          varchar(20) NOT NULL DEFAULT 'ACTIVE',
-    deleted_at      timestamptz,
-    version         integer NOT NULL DEFAULT 0,
-    created_at      timestamptz NOT NULL DEFAULT now(),
-    updated_at      timestamptz NOT NULL DEFAULT now(),
-    created_by      uuid,
-    updated_by      uuid
+    id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    phone                varchar(20) NOT NULL UNIQUE,
+    username             varchar(80) UNIQUE,
+    name                 varchar(100),
+    email                varchar(255) UNIQUE,
+    password_hash        varchar(255),
+    must_change_password boolean NOT NULL DEFAULT false,
+    password_changed_at  timestamptz,
+    totp_secret          varchar(128),
+    mfa_enabled          boolean NOT NULL DEFAULT false,
+    photo_file_id        uuid,
+    language             varchar(10) NOT NULL DEFAULT 'en',
+    status               varchar(20) NOT NULL DEFAULT 'ACTIVE',
+    deleted_at           timestamptz,
+    version              integer NOT NULL DEFAULT 0,
+    created_at           timestamptz NOT NULL DEFAULT now(),
+    updated_at           timestamptz NOT NULL DEFAULT now(),
+    created_by           uuid,
+    updated_by           uuid
 );
 CREATE INDEX ix_users_phone ON users(phone);
+CREATE UNIQUE INDEX ix_users_username_lower ON users(LOWER(username)) WHERE username IS NOT NULL;
 CREATE INDEX ix_users_status ON users(status);
 
 -- V02__identity_user_roles.sql

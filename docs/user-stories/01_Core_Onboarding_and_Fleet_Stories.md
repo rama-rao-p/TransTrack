@@ -12,8 +12,8 @@
 | :--- | :--- | :--- | :--- | :---: | :--- |
 | `US-M01-01` | M01-Identity | Phone-First OTP Generation & Rate Limiting | `P0 - MVP` | 3 | Customer, Owner, Driver |
 | `US-M01-02` | M01-Identity | Customer Self-Service Registration & Address Onboarding | `P0 - MVP` | 5 | Customer |
-| `US-M01-03` | M01-Identity | Multi-Role Context Switching (Owner-Driver & Business) | `P0 - MVP` | 5 | Owner, Driver, Customer |
-| `US-M01-04` | M01-Identity | Super Admin Staff Provisioning (`ADMIN_OPS`), Deactivation & Partner Keys | `P0 - MVP` | 5 | Super Admin |
+| `US-M01-03` | M01-Identity | Unified Username/Password Login on Customer Page, Instant HTML Routing & Multi-Role Context | `P0 - MVP` | 5 | All Portals & Apps |
+| `US-M01-04` | M01-Identity | Super Admin User Provisioning, Termination & Enrolled-User Change Password | `P0 - MVP` | 5 | Super Admin, Enrolled Users |
 | `US-M02-01` | M02-Profile | View & Update Personal Profile | `P0 - MVP` | 2 | Customer, Owner, Driver |
 | `US-M02-02` | M02-Profile | Owner-Driver Self-Mode ("I drive this vehicle myself") | `P0 - MVP` | 3 | Owner, Driver |
 | `US-M02-03` | M02-Profile | Corporate Business Profile & B2B Role Setup | `P1` | 5 | Customer, Admin |
@@ -125,62 +125,62 @@
 
 ---
 
-### US-M01-03: Multi-Role Context Switching (Owner-Driver & Business)
+### US-M01-03: Unified Username/Password Login on Customer Page, Instant HTML Routing & Multi-Role Context
 - **Story ID:** `US-M01-03`
-- **Title & Priority:** Multi-Role Context Switching (Owner-Driver & Business) (`P0 - MVP`) | **Story Points:** `5` | **Target Portal/App:** Owner, Driver, Customer
-- **User Story:** As a user with multiple roles in `user_roles` (such as an Owner-Driver holding both `OWNER` and `DRIVER`, or a corporate user holding `BIZ_BOOKER` and `BIZ_APPROVER`), I want my JWT to carry all my assigned roles so that I can switch contexts seamlessly across portals and apps.
+- **Title & Priority:** Unified Username/Password Login on Customer Page, Instant HTML Routing & Multi-Role Context (`P0 - MVP`) | **Story Points:** `5` | **Target Portal/App:** Customer Login (`/`), Admin, Business, Owner, Driver
+- **User Story:** As an Admin-enrolled user (`ADMIN_OPS`, `ADMIN_FINANCE`, `ADMIN_SUPPORT`, `ADMIN_SUPER`, `BIZ_ADMIN`, or credential-provisioned `OWNER`) or multi-role user, I want to log in directly from the Customer Login page (`/`) using my database Username & Password and be navigated immediately without any time waste to my respective role's HTML page with all my granted roles in my JWT.
 - **Acceptance Criteria:**
+  - **Given** a user enrolled by `ADMIN_SUPER` (or `ADMIN_OPS`) enters their `username` (or `email`) and `password` on the Customer Login page (`/`) (plus 6-digit TOTP if `mfa_enabled = TRUE`),
+  - **When** `POST /api/v1/auth/login/credentials` verifies the BCrypt `password_hash` in `users` and queries `user_roles`,
+  - **Then** the backend immediately issues the JWT carrying all granted `roles[]`, sets `mustChangePassword` from `users.must_change_password`, computes the deterministic `redirectUrl` (`/admin/dashboard.html` for `ADMIN_*`, `/business/dashboard.html` for `BIZ_*`, `/owner/dashboard.html` for `OWNER`, `/customer/dashboard.html` for `CUSTOMER`), and the browser navigates directly to that HTML page with zero intermediate steps.
   - **Given** a user has multiple rows in `user_roles` (e.g., `OWNER` and `DRIVER`, or `BIZ_*` with a `company_id`),
-  - **When** the user authenticates via OTP login (`POST /api/v1/auth/otp/verify` with `purpose: LOGIN`),
-  - **Then** `JwtTokenService` embeds the complete list of granted roles (and `company_id` where applicable) in the JWT claims.
-  - **Given** an Owner-Driver is logged into the Owner App (`OWNER` context) and switches to the Driver App (`DRIVER` context),
-  - **When** the Driver App calls driver-only endpoints (such as `POST /api/v1/trips/{tripId}/pickup/confirm` or `POST /api/v1/tracking/trips/{tripId}/pings`),
-  - **Then** Spring Security authorizes the request using the `DRIVER` role claim without requiring a second phone number or separate account.
+  - **When** the user authenticates via credential login or OTP login,
+  - **Then** `JwtTokenService` embeds the complete list of granted roles in the JWT claims so Owner-Drivers and B2B users switch contexts seamlessly without duplicate phone accounts.
 - **Step-by-Step User & System Flow:**
-  1. User logs in via `POST /api/v1/auth/otp/send` (`LOGIN`) and `POST /api/v1/auth/otp/verify` (`LOGIN`).
-  2. `VerifyOtpUseCase` verifies OTP, loads `User`, queries all rows from `UserRoleRepository.findByUserId(user.id)`.
-  3. `JwtTokenService` issues JWT with `sub`, `phone`, `roles[]`, and `companyId` (if B2B).
-  4. Client stores JWT and calls `GET /api/v1/auth/me` to inspect active roles and portal/app permissions.
-  5. When switching context (e.g., Owner → Driver), client sends the same `Authorization: Bearer <jwt>` and Spring Security `JwtAuthenticationFilter` maps `roles[]` to `GrantedAuthority` (`ROLE_OWNER`, `ROLE_DRIVER`, etc.).
+  1. Enrolled user opens the main Customer Login page (`/`) and switches to (or enters) **Username & Password** sign-in.
+  2. Client calls `POST /api/v1/auth/login/credentials` `{ username, password, totp? }`.
+  3. `CredentialLoginUseCase` looks up `users` by `LOWER(username)` (or `LOWER(email)` / `phone`), verifies `is_active == TRUE` and `BCrypt.matches(password, user.passwordHash)`, and verifies TOTP when `user.mfaEnabled == TRUE`.
+  4. Loads all roles from `UserRoleRepository.findByUserId(user.id)` and resolves `redirectUrl` (`ADMIN_*` -> `/admin/dashboard.html`, `BIZ_*` -> `/business/dashboard.html`, `OWNER` -> `/owner/dashboard.html`, `CUSTOMER` -> `/customer/dashboard.html`).
+  5. Issues JWT (`sub`, `phone`, `roles[]`, `companyId`) and returns `{ accessToken, refreshToken, user, roles, redirectUrl, mustChangePassword, serverTime }`.
+  6. Browser stores session token and executes immediate `window.location.replace(redirectUrl)` without extra clicks; if `mustChangePassword == true`, the target HTML page opens the **Change Password** modal immediately.
 - **UI/UX & Client Validation Rules:**
-  - Role switcher pill in Owner/Business portal header when `roles.length > 1`.
-  - Unauthorized role access shows a clean access-denied state without leaking stack traces.
+  - Customer Login (`/`) supports both **Mobile OTP** (for self-service `CUSTOMER` users) and **Username & Password** (for Admin-enrolled users) in one clean card.
+  - Box-level inline validation (`Missing Username`, `Missing Password`); instant redirect on `200 OK` with no splash delay; role switcher pill in portal header when `roles.length > 1`.
 - **API Contract & Error Handling:**
-  - `POST /api/v1/auth/otp/verify` (`PUBLIC`), `GET /api/v1/auth/me` (`AUTHENTICATED`).
-  - **Errors:** `401 ERR-AUTH-UNAUTHORIZED`, `403 ERR-AUTH-ROLE_NOT_ALLOWED`.
+  - `POST /api/v1/auth/login/credentials`, `POST /api/v1/auth/otp/verify` (`PUBLIC`), `GET /api/v1/auth/me` (`AUTHENTICATED`).
+  - **Errors:** `401 ERR-AUTH-INVALID_CREDENTIALS`, `401 ERR-AUTH-MFA_REQUIRED`, `403 ERR-AUTH-ACCOUNT_INACTIVE`, `403 ERR-AUTH-ROLE_NOT_ALLOWED`.
 - **Database, Cache & Storage Specifications:**
-  - `users`, `user_roles` (`id`, `user_id`, `role`, `company_id`, `granted_at`, `UNIQUE (user_id, role, company_id)`).
-  - Driver endpoints additionally verify resource ownership (`trips.driver_id`).
+  - `users` (`id`, `phone UNIQUE`, `username UNIQUE`, `email UNIQUE`, `password_hash`, `must_change_password`, `password_changed_at`, `totp_secret`, `mfa_enabled`, `is_active`), `user_roles` (`UNIQUE (user_id, role, company_id)`).
 
 ---
 
-### US-M01-04: Super Admin Staff Provisioning (`ADMIN_OPS`), Deactivation & Partner Keys
+### US-M01-04: Super Admin User Provisioning, Termination & Enrolled-User Change Password
 - **Story ID:** `US-M01-04`
-- **Title & Priority:** Super Admin Staff Provisioning (`ADMIN_OPS`), Deactivation & Partner Keys (`P0 - MVP`) | **Story Points:** `5` | **Target Portal/App:** Super Admin (`/admin`)
-- **User Story:** As a Super Admin (`ADMIN_SUPER`), I want to create `ADMIN_OPS` (and `ADMIN_FINANCE`, `ADMIN_SUPPORT`) accounts with TOTP MFA, deactivate compromised user accounts, and issue scoped `PARTNER_API` credentials—while leaving Owner & Vehicle onboarding strictly to `ADMIN_OPS`—so that platform governance is cleanly separated.
+- **Title & Priority:** Super Admin User Provisioning, Termination & Enrolled-User Change Password (`P0 - MVP`) | **Story Points:** `5` | **Target Portal/App:** Super Admin (`/admin/dashboard.html`) & All Enrolled Portals
+- **User Story:** As a Super Admin (`ADMIN_SUPER`), I want to enroll `ADMIN_OPS`, `ADMIN_FINANCE`, `ADMIN_SUPPORT`, and `BIZ_ADMIN` users with a database Username and initial Password (`must_change_password = TRUE`), activate/deactivate or permanently terminate user accounts from the database, and allow every enrolled user to change their Admin-created password after logging into their respective HTML page.
 - **Acceptance Criteria:**
-  - **Given** an authenticated `ADMIN_SUPER` submits `POST /api/v1/admin/users` with `role = 'ADMIN_OPS'` (or `ADMIN_FINANCE` / `ADMIN_SUPPORT`), `fullName`, `phone` (`users.phone UNIQUE`), `email`, and temporary password,
+  - **Given** an authenticated `ADMIN_SUPER` submits `POST /api/v1/admin/users` with `role` (`ADMIN_OPS`, `ADMIN_FINANCE`, `ADMIN_SUPPORT`, `ADMIN_SUPER`, or `BIZ_ADMIN`), `fullName`, `phone` (`users.phone UNIQUE`), `username` (`UNIQUE`), `email`, and initial `password`,
   - **When** the request is processed,
-  - **Then** the system creates `users` (`password_hash` BCrypt, Base32 `totp_secret`, `mfa_enabled = TRUE`) and `user_roles`, and returns `201 Created` with the TOTP QR setup image so the `ADMIN_OPS` user can enroll Google/Microsoft Authenticator.
-  - **Given** `ADMIN_SUPER` is logged into `/admin`,
-  - **When** viewing governance actions,
-  - **Then** `ADMIN_SUPER` manages Admin staff, Master Data (`M05`), Partner ERP keys, and Audit logs, and does **not** onboard Owners or add/approve Vehicles.
-  - **Given** `ADMIN_SUPER` or `ADMIN_SUPPORT` sets `users.is_active = FALSE` for a user,
-  - **When** that user attempts login or uses an active session,
-  - **Then** the system denies authentication (`403 ERR-AUTH-ACCOUNT_INACTIVE`) and invalidates Redis session state.
+  - **Then** the system creates `users` (`username`, BCrypt `password_hash`, `must_change_password = TRUE`, plus Base32 `totp_secret` & `mfa_enabled = TRUE` for `ADMIN_*`) and `user_roles`, returning `201 Created` (with TOTP QR modal for `ADMIN_*`).
+  - **Given** an enrolled user logs in with their Admin-created password and lands on their respective HTML page (`mustChangePassword == true`) or clicks **Change Password** anytime in their portal header,
+  - **When** they submit `currentPassword` and `newPassword` to `POST /api/v1/auth/password/change`,
+  - **Then** the system verifies `currentPassword` against `users.password_hash`, validates password strength (`>= 8` chars, upper, lower, digit, special, `!= currentPassword`), updates `password_hash` with BCrypt, sets `must_change_password = FALSE` and `password_changed_at = NOW()`, revokes stale refresh tokens, and logs `PASSWORD_CHANGED`.
+  - **Given** `ADMIN_SUPER` clicks **Terminate** next to **Activate/Deactivate** on another user row and confirms **"Are you sure you want to permanently delete this user from the database?"** -> **Yes, Terminate**,
+  - **When** `DELETE /api/v1/admin/users/{userId}` is invoked,
+  - **Then** the backend permanently deletes the user's `user_roles` and `users` records from the database (blocking self-termination on the current session).
 - **Step-by-Step User & System Flow:**
-  1. `ADMIN_SUPER` signs in at `/admin/login` (Email + Password + live 6-digit TOTP MFA).
-  2. Opens **Admin Staff Management** in `/admin`, fills Name, 10-digit Phone, Email, Password, and selects `ADMIN_OPS`, then submits `POST /api/v1/admin/users`.
-  3. Backend enforces `users.phone UNIQUE` and `email UNIQUE`, hashes password with BCrypt, generates TOTP secret + QR PNG, saves `users` + `user_roles`, and returns `201 Created`.
-  4. For account suspension, `PATCH /api/v1/admin/users/{userId}/status` sets `users.is_active = FALSE` and clears Redis sessions.
-  5. For Partner ERPs, `POST /api/v1/admin/partners/keys` grants `PARTNER_API` scoped to `company_id`.
+  1. `ADMIN_SUPER` opens **Admin Staff & Access** in `/admin/dashboard.html`, enters Full Name, 10-digit Phone, Username/Email, Initial Password, and Role, and submits `POST /api/v1/admin/users`.
+  2. Backend enforces `phone UNIQUE`, `LOWER(username) UNIQUE`, and `email UNIQUE`, hashes the initial password with BCrypt, sets `must_change_password = TRUE`, saves `users` + `user_roles`, and returns `201 Created`.
+  3. Enrolled user logs in on `/` (`US-M01-03`), lands directly on their role's HTML page, opens **Change Password**, and submits `POST /api/v1/auth/password/change` `{ currentPassword, newPassword }` -> `must_change_password` becomes `FALSE`.
+  4. To suspend access temporarily, `PATCH /api/v1/admin/users/{userId}/status` toggles `users.is_active`.
+  5. To permanently remove an account, `ADMIN_SUPER` clicks **Terminate** -> confirms modal -> `DELETE /api/v1/admin/users/{userId}` deletes `user_roles` + `users` transactionally.
 - **UI/UX & Client Validation Rules:**
-  - Inline box-level validation (`Missing Full Name`, `Invalid Phone Number`, `Missing Email`, `Missing Password`); displays TOTP QR modal once upon Admin creation; confirmation dialog before deactivating an account; never displays admin email watermarks.
+  - Inline box-level validation (`Missing Full Name`, `Invalid Phone Number`, `Missing Username/Email`, `Missing Password`); side-by-side **Activate/Deactivate** and **Terminate** buttons; clean confirmation modal (*"Are you sure you want to permanently delete this user from the database?"* with **No, Cancel** and **Yes, Terminate**); **Change Password** modal with inline checks for current password, complexity, and confirm-password match; zero admin email watermarks anywhere.
 - **API Contract & Error Handling:**
-  - `POST /api/v1/admin/users` (`ADMIN_SUPER` for `ADMIN_*` & `PARTNER_API`), `PATCH /api/v1/admin/users/{userId}/status` (`ADMIN_SUPER`, `ADMIN_SUPPORT`), `POST /api/v1/admin/partners/keys` (`ADMIN_SUPER`).
-  - **Errors:** `400 ERR-VALIDATION`, `403 ERR-AUTH-ROLE_NOT_ALLOWED`, `409 ERR-AUTH-PHONE_EXISTS` / `ERR-AUTH-EMAIL_EXISTS`.
+  - `POST /api/v1/admin/users` (`ADMIN_SUPER`), `PATCH /api/v1/admin/users/{userId}/status` (`ADMIN_SUPER`, `ADMIN_SUPPORT`), `DELETE /api/v1/admin/users/{userId}` (`ADMIN_SUPER`), `POST /api/v1/auth/password/change` (`AUTHENTICATED`).
+  - **Errors:** `400 ERR-VALIDATION`, `401 ERR-AUTH-INVALID_CREDENTIALS`, `403 ERR-FORBIDDEN`, `409 ERR-AUTH-PHONE_EXISTS` / `ERR-AUTH-USERNAME_EXISTS` / `ERR-AUTH-EMAIL_EXISTS`.
 - **Database, Cache & Storage Specifications:**
-  - `users` (`phone UNIQUE`, `email`, `password_hash`, `totp_secret`, `mfa_enabled`, `is_active`), `user_roles` (`role IN ('ADMIN_SUPER','ADMIN_OPS','ADMIN_FINANCE','ADMIN_SUPPORT','PARTNER_API')`).
+  - `users` (`phone UNIQUE`, `username UNIQUE`, `email UNIQUE`, `password_hash`, `must_change_password BOOLEAN DEFAULT FALSE`, `password_changed_at TIMESTAMPTZ`, `totp_secret`, `mfa_enabled`, `is_active`), `user_roles`.
 
 ---
 

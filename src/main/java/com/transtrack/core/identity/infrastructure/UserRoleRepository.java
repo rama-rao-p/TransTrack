@@ -12,4 +12,6 @@ import java.util.UUID;
 public interface UserRoleRepository extends JpaRepository<UserRole, UUID> {
 
     List<UserRole> findByUserId(UUID userId);
+
+    void deleteByUserId(UUID userId);
 }

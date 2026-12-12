@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TransTrack Customer Portal</title>
+  <link rel="stylesheet" href="/admin/dashboard.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <h1>TransTrack</h1>
+      <p>Customer Freight Portal</p>
+    </div>
+    <nav class="nav-links" aria-label="Customer sections">
+      <button type="button" class="nav-btn" data-tab="search">Book a Vehicle</button>
+      <button type="button" class="nav-btn" data-tab="bookings">My Bookings</button>
+      <button type="button" class="nav-btn" data-tab="tracking">Live Tracking</button>
+      <button type="button" class="nav-btn" data-tab="invoices">Invoices &amp; Receipts</button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="admin-badge" data-user-name>Customer</div>
+      <button type="button" class="logout-btn" data-change-password>Change Password</button>
+      <button type="button" class="logout-btn" data-signout>Sign Out</button>
+    </div>
+  </aside>
+
+  <main class="workspace">
+    <header class="topbar">
+      <h2 id="section-heading">Book a Vehicle</h2>
+      <span class="pill pill-green" data-user-roles>CUSTOMER</span>
+    </header>
+
+    <div class="kpi-strip">
+      <div class="kpi-card"><div class="kpi-label">Active Bookings</div><div class="kpi-val">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">In Transit</div><div class="kpi-val">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Counter-Offers</div><div class="kpi-val">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Delivered</div><div class="kpi-val">0</div></div>
+    </div>
+
+    <section class="panel-area">
+      <div id="tab-search" class="tab-panel">
+        <div class="card">
+          <div class="card-head"><h3>Search Available Vehicles (FTL &amp; PTL)</h3></div>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+            Find verified vehicles near your pickup location, request a quote, and receive an owner decision.
+          </p>
+          <table>
+            <thead><tr><th>Vehicle Type</th><th>Load Mode</th><th>Capacity</th><th>Route / City</th><th>Est. Fare</th></tr></thead>
+            <tbody><tr><td colspan="5" style="color:var(--muted);">Search results will appear here once vehicles are listed.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-bookings" class="tab-panel">
+        <div class="card">
+          <div class="card-head"><h3>My Booking Requests &amp; Counter-Offers</h3></div>
+          <table>
+            <thead><tr><th>Booking ID</th><th>Route</th><th>Vehicle</th><th>Quoted Fare</th><th>Status</th></tr></thead>
+            <tbody><tr><td colspan="5" style="color:var(--muted);">No booking requests yet.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-tracking" class="tab-panel">
+        <div class="card">
+          <div class="card-head"><h3>Live Trip Tracking &amp; Delivery OTP</h3></div>
+          <p style="font-size:12px;color:var(--muted);">Share your Delivery OTP only upon safe goods arrival and POD verification.</p>
+        </div>
+      </div>
+
+      <div id="tab-invoices" class="tab-panel">
+        <div class="card">
+          <div class="card-head"><h3>Invoices &amp; Escrow Receipts</h3></div>
+          <table>
+            <thead><tr><th>Invoice #</th><th>Trip</th><th>Amount</th><th>Payment Status</th><th>Date</th></tr></thead>
+            <tbody><tr><td colspan="5" style="color:var(--muted);">No invoices yet.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/portal/portal.js"></script>
+  <script>window.TTPortal.init({ allowedRoles: ['CUSTOMER', 'ADMIN_SUPER'] });</script>
+</body>
+</html>

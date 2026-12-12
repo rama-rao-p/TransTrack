@@ -8,13 +8,13 @@
 
 | Actor / Role | Who Creates / Onboards | Primary Responsibilities | Auth Method |
 | :--- | :--- | :--- | :--- |
-| **`ADMIN_SUPER`** | Seeded root admin (or existing `ADMIN_SUPER`) | Creates **`ADMIN_OPS`**, `ADMIN_FINANCE`, `ADMIN_SUPPORT`; manages Master Data & platform configs (`M05`), Partner ERP keys (`PARTNER_API`), and audit logs. **Does NOT onboard Owners or add/approve Vehicles.** | Email + BCrypt Password + **TOTP MFA** (`/admin/login`) |
-| **`ADMIN_OPS`** | Created exclusively by **`ADMIN_SUPER`** | **Onboards Vehicle Owners (`OWNER`)** + Owner KYC; **adds Vehicles** & uploads all compliance documents (RC, Insurance, Permit, Fitness, PUC) to MinIO (`status = 'UNAVAILABLE'`); **verifies Driver KYC** (`VERIFIED`); monitors Control Tower. | Email + BCrypt Password + **TOTP MFA** (`/admin/login`) |
-| **`ADMIN_FINANCE`** | Created exclusively by **`ADMIN_SUPER`** | Escrow holds, Owner payouts, refunds, and financial settlements (`M14`). | Email + BCrypt Password + **TOTP MFA** (`/admin/login`) |
-| **`ADMIN_SUPPORT`** | Created exclusively by **`ADMIN_SUPER`** | User status (`is_active` suspension), support tickets, and claims assistance. | Email + BCrypt Password + **TOTP MFA** (`/admin/login`) |
-| **`OWNER`** (Vehicle Owner) | Onboarded exclusively by **`ADMIN_OPS`** | Creates/invites **`DRIVER`** users (or selects **"I drive this vehicle myself"**), links `ACTIVE` + `VERIFIED` drivers via `vehicle_driver_links`, and toggles vehicles **`Available` / `Unavailable`** (controlling Customer visibility). | Phone-First OTP (`/owner`) |
-| **`DRIVER`** (Driver) | Created or invited by **`OWNER`** (with explicit Driver consent & `ADMIN_OPS` KYC gate) | Accepts Owner invitations (can work with multiple Owners; blocked if `ON_TRIP`), completes Driver KYC, executes trips via mobile Driver App. | Phone-First OTP (Mobile Driver App) |
-| **`BIZ_ADMIN`** | Onboarded by **`ADMIN_SUPER` / `ADMIN_OPS`** with `company_id` | Manages corporate team (`BIZ_BOOKER`, `BIZ_APPROVER`, `BIZ_FINANCE`, `BIZ_VIEWER`) under same `company_id`. | Phone-First OTP (`/business`) |
+| **`ADMIN_SUPER`** | Seeded root admin (or existing `ADMIN_SUPER`) | Creates **`ADMIN_OPS`**, `ADMIN_FINANCE`, `ADMIN_SUPPORT`, `BIZ_ADMIN` with `username` + initial password (`must_change_password = TRUE`); activates/deactivates or permanently terminates users; manages Master Data & platform configs (`M05`), Partner ERP keys (`PARTNER_API`), and audit logs. **Does NOT onboard Owners or add/approve Vehicles.** | Unified Username/Email + BCrypt Password + **TOTP MFA** (`/` or `/admin/login` -> `/admin/dashboard.html`) |
+| **`ADMIN_OPS`** | Created exclusively by **`ADMIN_SUPER`** | **Onboards Vehicle Owners (`OWNER`)** + Owner KYC; **adds Vehicles** & uploads all 5 compliance documents (RC, Insurance, Permit, Fitness, PUC) to MinIO (`status = 'UNAVAILABLE'`); **verifies Driver KYC** (`APPROVED`); monitors Control Tower. | Username/Email + BCrypt Password (+ TOTP MFA) on `/` -> instant redirect to `/admin/dashboard.html` + **Change Password** |
+| **`ADMIN_FINANCE`** | Created exclusively by **`ADMIN_SUPER`** | Escrow holds, Owner payouts, refunds, and financial settlements (`M14`). | Username/Email + BCrypt Password (+ TOTP MFA) on `/` -> `/admin/dashboard.html` + **Change Password** |
+| **`ADMIN_SUPPORT`** | Created exclusively by **`ADMIN_SUPER`** | User status (`is_active` suspension), support tickets, and claims assistance. | Username/Email + BCrypt Password (+ TOTP MFA) on `/` -> `/admin/dashboard.html` + **Change Password** |
+| **`OWNER`** (Vehicle Owner) | Onboarded exclusively by **`ADMIN_OPS`** | Creates/invites **`DRIVER`** users (or selects **"I drive this vehicle myself"**), links `ACTIVE` + `APPROVED` drivers via `vehicle_driver_links`, and toggles vehicles **`Available` / `Unavailable`** (controlling Customer visibility). | Username + Password on `/` -> `/owner/dashboard.html` (+ **Change Password**) or Phone OTP |
+| **`DRIVER`** (Driver) | Created or invited by **`OWNER`** (with explicit Driver consent & `ADMIN_OPS`/SARATHI KYC gate) | Accepts Owner invitations (can work with multiple Owners; blocked if `ON_TRIP`), completes Driver KYC, executes trips via mobile Driver App. | Phone-First OTP (Mobile Driver App) |
+| **`BIZ_ADMIN`** | Onboarded by **`ADMIN_SUPER`** with `company_id` | Manages corporate team (`BIZ_BOOKER`, `BIZ_APPROVER`, `BIZ_FINANCE`, `BIZ_VIEWER`) under same `company_id`. | Username + Password on `/` -> instant redirect to `/business/dashboard.html` + **Change Password** |
 | **`CUSTOMER`** (Individual) | **Self-service registration** (`/` or `/customer`) | Searches **Available** vehicles, sends Booking Requests, funds Escrow, tracks live shipments. | Phone-First OTP (`CUSTOMER` default) |
 
 ---
@@ -37,9 +37,11 @@ flowchart TD
 
 ## 3. Detailed Rules by Workflow
 
-### 3.1 `ADMIN_SUPER` Creating `ADMIN_OPS` (and Other Admin Staff)
-- Only `ADMIN_SUPER` can provision `ADMIN_OPS`, `ADMIN_FINANCE`, `ADMIN_SUPPORT`, or another `ADMIN_SUPER`.
-- Generates a BCrypt password hash + 160-bit Base32 `totp_secret` (`mfa_enabled = TRUE`) and renders a QR code for Google/Microsoft Authenticator.
+### 3.1 `ADMIN_SUPER` Enrolling Users, Unified Login Redirect & Self-Service Change Password
+- Only `ADMIN_SUPER` can provision `ADMIN_OPS`, `ADMIN_FINANCE`, `ADMIN_SUPPORT`, another `ADMIN_SUPER`, `BIZ_ADMIN`, or `PARTNER_API` (and permanently terminate accounts via `DELETE /api/v1/admin/users/{userId}`).
+- Stores a unique `username` (and/or `email`), BCrypt `password_hash`, and **`must_change_password = TRUE`** (plus 160-bit Base32 `totp_secret` + Authenticator QR for `ADMIN_*`).
+- **Unified Sign-In & Zero-Waste HTML Navigation:** When any enrolled user signs in on the Customer Login page (`/`) using their **Username & Password** (`POST /api/v1/auth/login/credentials`), the backend verifies their database credentials, resolves `user_roles`, and navigates **immediately without delay** to their role's HTML page (`/admin/dashboard.html`, `/business/dashboard.html`, `/owner/dashboard.html`, or `/customer/dashboard.html`).
+- **Change Password Option:** Because the initial password was created by the Admin (`must_change_password = TRUE`), the user is immediately offered a **Change Password** option (`POST /api/v1/auth/password/change`) on their portal to set their own private BCrypt password (`must_change_password = FALSE`, `password_changed_at = NOW()`).
 - `ADMIN_SUPER` has no vehicle onboarding or vehicle approval controls.
 
 ### 3.2 `ADMIN_OPS` Onboarding Vehicle Owners & Vehicles

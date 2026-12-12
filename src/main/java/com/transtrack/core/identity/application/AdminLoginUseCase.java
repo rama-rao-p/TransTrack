@@ -90,7 +90,8 @@ public class AdminLoginUseCase {
         }
 
         String accessToken = jwtTokenService.generateAccessToken(user.getId(), user.getPhone(), roles);
-        return new Result(user.getId(), user.getEmail(), user.getFullName(), roles, accessToken, Instant.now());
+        return new Result(user.getId(), user.getEmail(), user.getFullName(), roles,
+                user.isMustChangePassword(), accessToken, Instant.now());
     }
 
     public record Result(
@@ -98,6 +99,7 @@ public class AdminLoginUseCase {
             String email,
             String fullName,
             List<Role> roles,
+            boolean mustChangePassword,
             String accessToken,
             Instant serverTime
     ) {

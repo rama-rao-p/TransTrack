@@ -1,6 +1,7 @@
 flowchart TD
-    Start(["Start: Admin Governance & Fleet Onboarding"]) --> OpsCreate["1. ADMIN_SUPER Creates ADMIN_OPS\nADMIN_OPS Onboards OWNER + Registers Vehicles & MinIO Docs (UNAVAILABLE)"]
-    OpsCreate --> DriverLink["2. OWNER Creates/Invites DRIVER (Consent + Driver KYC)\nor 'I drive myself' -> Assigns via vehicle_driver_links"]
+    Start(["Start: Admin Governance & Unified Login"]) --> OpsCreate["1. ADMIN_SUPER Enrolls Users (Username + Initial Password)\nUsers Login at Customer Login (/) -> Instant Role Redirect to Respective HTML Page + Change Password"]
+    OpsCreate --> OpsFleet["1B. ADMIN_OPS Onboards OWNER + Registers Vehicles & 5 MinIO Docs (UNAVAILABLE)"]
+    OpsFleet --> DriverLink["2. OWNER Creates/Invites DRIVER (Consent + Driver KYC)\nor 'I drive myself' -> Assigns via vehicle_driver_links"]
     DriverLink --> Listing["3. OWNER Toggles Vehicle AVAILABLE\n(FTL or PTL, Capacity, Location, Rate -> Visible to Customers)"]
 
     Listing --> Search["4. Customer / Business Searches Available Vehicles\n(Customer Portal/App or Business Portal)"]

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TransTrack Vehicle Owner Portal</title>
+  <link rel="stylesheet" href="/admin/dashboard.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <h1>TransTrack Owner</h1>
+      <p>Fleet, Drivers &amp; Booking Decisions</p>
+    </div>
+    <nav class="nav-links" aria-label="Owner sections">
+      <button type="button" class="nav-btn" data-tab="requests">Booking Requests</button>
+      <button type="button" class="nav-btn" data-tab="fleet">My Vehicles</button>
+      <button type="button" class="nav-btn" data-tab="drivers">My Drivers</button>
+      <button type="button" class="nav-btn" data-tab="trips">Active Trips &amp; Return Loads</button>
+      <button type="button" class="nav-btn" data-tab="earnings">Earnings &amp; Payouts</button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="admin-badge" data-user-name>Vehicle Owner</div>
+      <button type="button" class="logout-btn" data-change-password>Change Password</button>
+      <button type="button" class="logout-btn" data-signout>Sign Out</button>
+    </div>
+  </aside>
+
+  <main class="workspace">
+    <header class="topbar">
+      <h2 id="section-heading">Booking Requests</h2>
+      <span class="pill pill-green" data-user-roles>OWNER</span>
+    </header>
+
+    <div class="kpi-strip">
+      <div class="kpi-card"><div class="kpi-label">Pending Requests</div><div class="kpi-val">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Available Vehicles</div><div class="kpi-val">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Active Drivers</div><div class="kpi-val">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">In-Transit Trips</div><div class="kpi-val">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Net Earnings</div><div class="kpi-val">&#8377;0</div></div>
+    </div>
+
+    <section class="panel-area">
+      <div id="tab-requests" class="tab-panel">
+        <div class="card">
+          <div class="card-head"><h3>Incoming Booking Requests</h3></div>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+            Vehicle Owners always decide on every booking request: Accept, Reject, Counter-Offer, or Hold.
+          </p>
+          <table>
+            <thead><tr><th>Request ID</th><th>Customer</th><th>Route</th><th>Load</th><th>Offered Fare</th><th>Action</th></tr></thead>
+            <tbody><tr><td colspan="6" style="color:var(--muted);">No incoming booking requests.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-fleet" class="tab-panel">
+        <div class="card">
+          <div class="card-head"><h3>Registered Fleet &amp; Availability</h3></div>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+            Vehicles registered with 5 verified compliance documents (RC, Insurance, Permit, Fitness, PUC) can be toggled AVAILABLE for FTL or PTL loads.
+          </p>
+          <table>
+            <thead><tr><th>Plate #</th><th>Type</th><th>Capacity</th><th>Compliance</th><th>Availability</th></tr></thead>
+            <tbody><tr><td colspan="5" style="color:var(--muted);">No vehicles linked yet.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-drivers" class="tab-panel">
+        <div class="card">
+          <div class="card-head"><h3>Fleet Drivers &amp; Consent Links</h3></div>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+            Invite Drivers to your fleet or enable Owner-Driver mode to drive your own vehicle.
+          </p>
+          <table>
+            <thead><tr><th>Driver</th><th>Phone</th><th>DL Status</th><th>Consent</th><th>Assigned Vehicle</th></tr></thead>
+            <tbody><tr><td colspan="5" style="color:var(--muted);">No drivers linked yet.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-trips" class="tab-panel">
+        <div class="card">
+          <div class="card-head"><h3>Active Trips &amp; Return-Load Opportunities</h3></div>
+          <table>
+            <thead><tr><th>Trip ID</th><th>Vehicle</th><th>Driver</th><th>Current Location</th><th>Status</th></tr></thead>
+            <tbody><tr><td colspan="5" style="color:var(--muted);">No active trips right now.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-earnings" class="tab-panel">
+        <div class="card">
+          <div class="card-head"><h3>Escrow Releases &amp; Payout History</h3></div>
+          <table>
+            <thead><tr><th>Payout ID</th><th>Trips</th><th>Gross</th><th>Commission</th><th>Net Paid</th><th>Status</th></tr></thead>
+            <tbody><tr><td colspan="6" style="color:var(--muted);">No payouts recorded yet.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/portal/portal.js"></script>
+  <script>window.TTPortal.init({ allowedRoles: ['OWNER', 'ADMIN_SUPER'] });</script>
+</body>
+</html>

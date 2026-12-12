@@ -23,8 +23,8 @@ Active trips, vehicles online, deliveries today, delays, revenue, requests pendi
 Live map of all trips with colour by status + alert panel (SOS first, then incidents, delays, GPS lost, deviation).
 
 ### 2.3 RBAC & Strict Admin Role Separation (FR-84)
-1. **`ADMIN_SUPER`:** Creates and manages Admin staff (`ADMIN_OPS`, `ADMIN_FINANCE`, `ADMIN_SUPPORT`), platform Master Data & operational timeouts (`M05`), Partner ERP keys, and system audit/reports. **`ADMIN_SUPER` does NOT onboard Vehicle Owners or add/approve Vehicles.**
-2. **`ADMIN_OPS`:** Onboards & registers **Vehicle Owners (`OWNER`)**, adds **Vehicles** under Owners with all required compliance documents (RC, Insurance, Permit, Fitness, PUC) uploaded to MinIO (`status = 'UNAVAILABLE'`), verifies **Driver KYC** (`drivers.kyc_status = 'VERIFIED'`), and monitors live Control Tower & incidents.
+1. **`ADMIN_SUPER`:** Creates and manages Admin staff (`ADMIN_OPS`, `ADMIN_FINANCE`, `ADMIN_SUPPORT`) and `BIZ_ADMIN` accounts with unique **`username`** + initial BCrypt **`password_hash`** (`must_change_password = TRUE` so enrolled users sign in from the Customer Login page `/`, auto-route directly to their respective HTML page, and change their Admin-created password), terminates/deletes accounts (`DELETE /api/v1/admin/users/{userId}`), manages platform Master Data & operational timeouts (`M05`), Partner ERP keys, and system audit/reports. **`ADMIN_SUPER` does NOT onboard Vehicle Owners or add/approve Vehicles.**
+2. **`ADMIN_OPS`:** Onboards & registers **Vehicle Owners (`OWNER`)** (preserving `users.phone UNIQUE`, optionally provisioning `username` + initial password with `must_change_password = TRUE` for direct `/owner/dashboard.html` routing), adds **Vehicles** under Owners with all 5 required compliance documents (RC, Insurance, Permit, Fitness, PUC) uploaded to MinIO (`status = 'UNAVAILABLE'`), verifies **Driver KYC** (`drivers.kyc_status = 'APPROVED'`), and monitors live Control Tower & incidents.
 3. **`ADMIN_FINANCE`:** Escrow, payouts, refunds, and settlements (`M14`).
 4. **`ADMIN_SUPPORT`:** Support tickets, claims assistance, and user account status (`is_active`).
 
@@ -171,34 +171,32 @@ errors: [ERR-VALIDATION, ERR-AUTH-ROLE_NOT_ALLOWED]
 requirements: [FR-81]
 ```
 
-### 4.5 API-ADM-05: User & Vehicle Management
+### 4.5 API-ADM-05: User Provisioning, Status, Termination & Ops Fleet Management
 ```yaml
 api_id: API-ADM-05
-name: Admin User/Vehicle Management
-method: GET/PUT
-path: /api/v1/admin/users  ·  /api/v1/admin/vehicles
-roles: [ADMIN_SUPER, ADMIN_OPS, ADMIN_SUPPORT]
-headers: { Authorization: Bearer <jwt>, Idempotency-Key: <uuid> (PUT) }
-query_params (GET):
-  role: string (optional)
-  status: string (optional)
-  page: int
-  size: int
-request_body (PUT user):
-  action: enum [APPROVE, WARN, SUSPEND, BLOCK, UNBLOCK]
-  reason: string (required for WARN/SUSPEND/BLOCK)
-  until: timestamptz (for SUSPEND)
-request_body (PUT vehicle):
-  action: enum [APPROVE, REJECT, BLOCK]
-  reason: string
-validations:
-  - admin role
+name: Admin User Provisioning, Termination & Ops Vehicle Registry
+method: GET/POST/PATCH/DELETE
+path: /api/v1/admin/users  ·  /api/v1/admin/users/{userId}/status  ·  /api/v1/admin/users/{userId}  ·  /api/v1/admin/ops/vehicles
+roles:
+  - POST /api/v1/admin/users: [ADMIN_SUPER] (ADMIN_*, BIZ_ADMIN, PARTNER_API only; sets username, BCrypt password_hash, must_change_password = true)
+  - PATCH /api/v1/admin/users/{userId}/status: [ADMIN_SUPER, ADMIN_SUPPORT] (Activate / Deactivate)
+  - DELETE /api/v1/admin/users/{userId}: [ADMIN_SUPER] (Permanent database termination after confirmation; self-termination blocked)
+  - POST /api/v1/admin/ops/owners & POST /api/v1/admin/ops/vehicles: [ADMIN_OPS] (Owner onboarding + Vehicle registration as UNAVAILABLE with 5 compliance docs)
+headers: { Authorization: Bearer <jwt>, Idempotency-Key: <uuid> }
+request_body (POST /api/v1/admin/users):
+  fullName: string
+  phone: string (10 digits, UNIQUE)
+  username: string (UNIQUE, for unified Customer-Login credential sign-in)
+  email: string (UNIQUE)
+  password: string (initial Admin-created password -> stored as BCrypt with must_change_password = true)
+  role: enum [ADMIN_OPS, ADMIN_FINANCE, ADMIN_SUPPORT, ADMIN_SUPER, BIZ_ADMIN, PARTNER_API]
 effects:
-  - GET: paginated users/vehicles with filters
-  - PUT: update status, create sanction if needed, audit log
-response_200: GET: { items: [...] } / PUT: { id, status, serverTime }
-errors: [ERR-AUTH-ROLE_NOT_ALLOWED, ERR-VALIDATION]
-requirements: [FR-80]
+  - POST user: creates user with must_change_password = true (+ TOTP QR for ADMIN_*) so user logs in at / and routes directly to their role's HTML page with Change Password option
+  - PATCH status: toggles users.is_active
+  - DELETE user: permanently deletes user_roles and users rows from database
+response_200: GET: { items: [...] } / POST: 201 Created / DELETE: { userId, terminated: true }
+errors: [ERR-AUTH-ROLE_NOT_ALLOWED, ERR-AUTH-PHONE_EXISTS, ERR-VALIDATION]
+requirements: [FR-80, FR-84]
 ```
 
 ### 4.6 API-ADM-06: Roles & Admin Users

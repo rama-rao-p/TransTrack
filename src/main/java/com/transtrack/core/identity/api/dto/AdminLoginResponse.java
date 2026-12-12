@@ -14,6 +14,7 @@ public record AdminLoginResponse(
         String email,
         String fullName,
         List<Role> roles,
+        boolean mustChangePassword,
         String accessToken,
         Instant serverTime
 ) {

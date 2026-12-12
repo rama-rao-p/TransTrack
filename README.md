@@ -9,14 +9,14 @@
 
 TransTrack enforces strict role separation across **Customer**, **Super Admin**, **Admin Operations**, **Vehicle Owner**, and **Driver**:
 
-1. **Individual Customer (`CUSTOMER`) — Self-Service:**
-   - Self-registers and signs in via phone-first OTP (`/` / `/customer`), keeping `users.phone` strictly `UNIQUE`.
-   - Completes profile with **First Name**, **Last Name**, **PIN Code**, and **Street Address** (auto-detected via GPS + OpenStreetMap Nominatim reverse geocoding or PIN lookup, or entered manually).
-   - Searches **only vehicles marked `Available` by Vehicle Owners**, sends Booking Requests, funds Escrow, and tracks shipments live.
+1. **Individual Customer (`CUSTOMER`) & Unified Login Entry (`/`):**
+   - Self-service individual Customers register and sign in via phone-first OTP (`/` / `/customer`), keeping `users.phone` strictly `UNIQUE`, and complete their profile with **First Name**, **Last Name**, **PIN Code**, and **Street Address** (auto-detected via GPS + OpenStreetMap Nominatim reverse geocoding or PIN lookup, or entered manually).
+   - **Unified Enrolled-User Credential Sign-In on Customer Login (`/`):** Users enrolled by `ADMIN_SUPER` (or `ADMIN_OPS`) have their **Username & Admin-created Password** (`must_change_password = TRUE`) stored in `users`. When they log in on the Customer Login page (`/`) via `POST /api/v1/auth/login/credentials`, the platform verifies their database credentials (+ TOTP MFA if enabled), identifies their role from `user_roles`, **navigates directly without delay to their respective HTML page** (`/admin/dashboard.html`, `/business/dashboard.html`, `/owner/dashboard.html`, or `/customer/dashboard.html`), and provides a **Change Password** option (`POST /api/v1/auth/password/change`) so they can replace the Admin-assigned password.
+   - Customers search **only vehicles marked `Available` by Vehicle Owners**, send Booking Requests, fund Escrow, and track shipments live.
 
 2. **Super Admin (`ADMIN_SUPER`) — Platform & Admin Governance:**
-   - Authenticates at `/admin/login` with **Email + BCrypt Password + RFC 6238 TOTP MFA**.
-   - Creates and manages **`ADMIN_OPS`** (plus `ADMIN_FINANCE` and `ADMIN_SUPPORT`), Master Data & operational timeouts (`M05`), Partner ERP keys (`PARTNER_API`), and audit logs.
+   - Authenticates with **Username/Email + BCrypt Password + RFC 6238 TOTP MFA** and routes directly to `/admin/dashboard.html`.
+   - Creates and manages **`ADMIN_OPS`** (plus `ADMIN_FINANCE`, `ADMIN_SUPPORT`, and `BIZ_ADMIN`) with unique `username` + temporary BCrypt password (`must_change_password = TRUE`), activates/deactivates or permanently terminates accounts (`DELETE /api/v1/admin/users/{userId}`), and manages Master Data & operational timeouts (`M05`), Partner ERP keys (`PARTNER_API`), and audit logs.
    - **Does NOT** onboard Vehicle Owners or add/approve Vehicles directly.
 
 3. **Admin Operations (`ADMIN_OPS`) — Owner & Vehicle Onboarding + Driver KYC:**

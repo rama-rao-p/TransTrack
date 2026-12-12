@@ -204,7 +204,7 @@ class AuthControllerTest {
         when(adminLoginUseCase.execute("admin@transtrack.local", "Admin@123", "123456"))
                 .thenReturn(new AdminLoginUseCase.Result(
                         adminId, "admin@transtrack.local", "Platform Super Admin",
-                        List.of(Role.ADMIN_SUPER), "admin-jwt", now));
+                        List.of(Role.ADMIN_SUPER), false, "admin-jwt", now));
 
         mockMvc.perform(post("/api/v1/auth/admin/login")
                         .contentType(MediaType.APPLICATION_JSON)

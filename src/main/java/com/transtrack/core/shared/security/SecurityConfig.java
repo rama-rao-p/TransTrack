@@ -42,6 +42,12 @@ public class SecurityConfig {
                                 "/index.html",
                                 "/admin",
                                 "/admin/**",
+                                "/business/**",
+                                "/partner/**",
+                                "/owner/**",
+                                "/driver/**",
+                                "/customer/**",
+                                "/portal/**",
                                 "/favicon.ico",
                                 "/api/v1/auth/**",
                                 "/actuator/health"

@@ -21,6 +21,9 @@ public class User {
     @Column(name = "phone", nullable = false, unique = true, length = 20)
     private String phone;
 
+    @Column(name = "username", unique = true, length = 80)
+    private String username;
+
     @Column(name = "email", length = 255)
     private String email;
 
@@ -62,6 +65,15 @@ public class User {
 
     @Column(name = "mfa_enabled", nullable = false)
     private boolean mfaEnabled = false;
+
+    @Column(name = "must_change_password", nullable = false)
+    private boolean mustChangePassword = false;
+
+    @Column(name = "password_changed_at")
+    private Instant passwordChangedAt;
+
+    @Column(name = "partner_api_key", length = 80)
+    private String partnerApiKey;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
@@ -111,6 +123,14 @@ public class User {
 
     public String getPhone() {
         return phone;
+    }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public void setUsername(String username) {
+        this.username = username;
     }
 
     public String getEmail() {
@@ -177,6 +197,40 @@ public class User {
         this.passwordHash = passwordHash;
         this.totpSecret = totpSecret;
         this.mfaEnabled = mfaEnabled;
+    }
+
+    public void configureEnrolledCredentials(
+            String username,
+            String passwordHash,
+            boolean mustChangePassword,
+            String totpSecret,
+            boolean mfaEnabled,
+            String partnerApiKey
+    ) {
+        this.username = username;
+        this.passwordHash = passwordHash;
+        this.mustChangePassword = mustChangePassword;
+        this.totpSecret = totpSecret;
+        this.mfaEnabled = mfaEnabled;
+        this.partnerApiKey = partnerApiKey;
+    }
+
+    public void changePassword(String newPasswordHash, Instant changedAt) {
+        this.passwordHash = newPasswordHash;
+        this.mustChangePassword = false;
+        this.passwordChangedAt = changedAt;
+    }
+
+    public boolean isMustChangePassword() {
+        return mustChangePassword;
+    }
+
+    public Instant getPasswordChangedAt() {
+        return passwordChangedAt;
+    }
+
+    public String getPartnerApiKey() {
+        return partnerApiKey;
     }
 
     public Instant getCreatedAt() {

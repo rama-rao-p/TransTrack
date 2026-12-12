@@ -60,6 +60,7 @@ public class LocalAdminSeeder implements ApplicationRunner {
                 true,
                 now
         );
+        admin.setUsername("superadmin");
         admin.configureAdminCredentials(passwordEncoder.encode("Rama&Rao@2027"), totpSecret, true);
         userRepository.save(admin);
         userRoleRepository.save(new UserRole(UUID.randomUUID(), adminId, Role.ADMIN_SUPER, null, now));

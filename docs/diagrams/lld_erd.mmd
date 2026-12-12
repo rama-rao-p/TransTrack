@@ -2,7 +2,13 @@ erDiagram
     USERS {
         uuid id PK
         varchar phone UK "NOT NULL"
-        varchar email "NULLABLE"
+        varchar username UK "NULLABLE (Enrolled Staff/B2B/Owner)"
+        varchar email UK "NULLABLE"
+        varchar password_hash "NULLABLE (BCrypt)"
+        boolean must_change_password "TRUE when Admin-created"
+        timestamptz password_changed_at "NULLABLE"
+        varchar totp_secret "NULLABLE"
+        boolean mfa_enabled "DEFAULT FALSE"
         varchar full_name
         boolean is_active
         timestamptz created_at

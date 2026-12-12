@@ -5,6 +5,7 @@ import com.google.zxing.client.j2se.MatrixToImageWriter;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
 import com.transtrack.core.identity.domain.Role;
+import com.transtrack.core.identity.domain.RolePortalResolver;
 import com.transtrack.core.identity.domain.User;
 import com.transtrack.core.identity.domain.UserRole;
 import com.transtrack.core.identity.infrastructure.AdminMfaService;
@@ -23,6 +24,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -35,6 +37,7 @@ import java.io.ByteArrayOutputStream;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -71,11 +74,12 @@ public class AdminUserController {
                             .toList();
                     return new UserSummary(
                             user.getId(),
+                            user.getUsername(),
                             user.getFullName(),
                             user.getPhone(),
-                            user.getEmail(),
                             user.isActive(),
                             user.isMfaEnabled(),
+                            user.isMustChangePassword(),
                             roles,
                             user.getCreatedAt()
                     );
@@ -84,17 +88,14 @@ public class AdminUserController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN_SUPER')")
     @Transactional
     public ResponseEntity<CreateUserResponse> createUser(
-            @Valid @RequestBody CreateUserRequest request,
-            Authentication authentication
+            @Valid @RequestBody CreateUserRequest request
     ) {
-        boolean isSuperAdmin = authentication != null && authentication.getAuthorities().stream()
-                .anyMatch(a -> "ROLE_ADMIN_SUPER".equals(a.getAuthority()));
-
-        if ((request.role().isAdmin() || request.role() == Role.PARTNER_API) && !isSuperAdmin) {
+        if (request.role() == Role.OWNER || request.role() == Role.DRIVER || request.role() == Role.CUSTOMER) {
             throw new ApiException(HttpStatus.FORBIDDEN, "ERR-AUTH-ROLE_NOT_ALLOWED",
-                    "Only ADMIN_SUPER can provision Admin or Partner API accounts");
+                    "ADMIN_SUPER only provisions Admin staff, B2B Admins, and Partner API accounts. ADMIN_OPS onboards Owners.");
         }
 
         String phone = request.phone().trim();
@@ -103,15 +104,27 @@ public class AdminUserController {
                     "A user with this phone number already exists");
         }
 
+        String rawUsername = request.username() != null && !request.username().isBlank()
+                ? request.username().trim().toLowerCase()
+                : request.fullName().trim().toLowerCase().replaceAll("[^a-z0-9]", "") + "_" + phone.substring(phone.length() - 4);
+        if (userRepository.findByUsernameIgnoreCase(rawUsername).isPresent()) {
+            throw new ApiException(HttpStatus.CONFLICT, "ERR-AUTH-USERNAME_EXISTS",
+                    "A user with this username already exists");
+        }
+
         String email = request.email() != null && !request.email().isBlank() ? request.email().trim() : null;
         if (email != null && userRepository.findByEmailIgnoreCase(email).isPresent()) {
             throw new ApiException(HttpStatus.CONFLICT, "ERR-AUTH-EMAIL_EXISTS",
                     "A user with this email already exists");
         }
 
-        if (request.role().isAdmin() && (email == null || request.password() == null || request.password().isBlank())) {
+        if (request.password() == null || request.password().isBlank()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "ERR-VALIDATION",
-                    "Email and password are required for Admin accounts");
+                    "Initial password is required for Super-Admin-enrolled accounts");
+        }
+        if (request.role().isAdmin() && email == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "ERR-VALIDATION",
+                    "Work email is required for Admin accounts");
         }
 
         UUID userId = UUID.randomUUID();
@@ -120,29 +133,43 @@ public class AdminUserController {
 
         String qrDataUrl = null;
         String partnerApiKey = null;
+        String totpSecret = null;
+        boolean mfaEnabled = false;
 
         if (request.role().isAdmin()) {
-            String secret = adminMfaService.generateBase32Secret();
-            user.configureAdminCredentials(passwordEncoder.encode(request.password()), secret, true);
-            String otpAuthUri = adminMfaService.buildOtpAuthUri(email, secret);
+            totpSecret = adminMfaService.generateBase32Secret();
+            mfaEnabled = true;
+            String otpAuthUri = adminMfaService.buildOtpAuthUri(email, totpSecret);
             qrDataUrl = renderQrDataUrl(otpAuthUri);
         } else if (request.role() == Role.PARTNER_API) {
             partnerApiKey = "tt_live_" + UUID.randomUUID().toString().replace("-", "");
         }
+
+        user.configureEnrolledCredentials(
+                rawUsername,
+                passwordEncoder.encode(request.password()),
+                true,
+                totpSecret,
+                mfaEnabled,
+                partnerApiKey
+        );
 
         UUID companyId = request.role().isBusiness() || request.role() == Role.PARTNER_API
                 ? (request.companyId() != null ? request.companyId() : UUID.randomUUID())
                 : null;
 
         userRepository.save(user);
+        List<Role> assignedRoles = List.of(request.role());
         userRoleRepository.save(new UserRole(UUID.randomUUID(), userId, request.role(), companyId, now));
 
         return ResponseEntity.status(HttpStatus.CREATED).body(new CreateUserResponse(
                 userId,
+                user.getUsername(),
                 user.getFullName(),
                 user.getPhone(),
-                user.getEmail(),
-                List.of(request.role()),
+                assignedRoles,
+                RolePortalResolver.resolveRedirectUrl(assignedRoles),
+                true,
                 companyId,
                 qrDataUrl,
                 partnerApiKey,
@@ -173,8 +200,33 @@ public class AdminUserController {
                 .map(UserRole::getRole)
                 .toList();
         return ResponseEntity.ok(new UserSummary(
-                user.getId(), user.getFullName(), user.getPhone(), user.getEmail(),
-                user.isActive(), user.isMfaEnabled(), roles, user.getCreatedAt()
+                user.getId(), user.getUsername(), user.getFullName(), user.getPhone(),
+                user.isActive(), user.isMfaEnabled(), user.isMustChangePassword(), roles, user.getCreatedAt()
+        ));
+    }
+
+    @DeleteMapping("/{userId}")
+    @PreAuthorize("hasRole('ADMIN_SUPER')")
+    @Transactional
+    public ResponseEntity<Map<String, Object>> terminateUser(
+            @PathVariable("userId") UUID userId,
+            Authentication authentication
+    ) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ERR-AUTH-USER_NOT_FOUND", "User not found"));
+
+        if (authentication != null && userId.equals(authentication.getPrincipal())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "ERR-VALIDATION",
+                    "You cannot terminate your own active Admin account");
+        }
+
+        userRoleRepository.deleteByUserId(userId);
+        userRepository.delete(user);
+
+        return ResponseEntity.ok(Map.of(
+                "userId", userId,
+                "terminated", true,
+                "message", "User permanently deleted from database"
         ));
     }
 
@@ -193,6 +245,7 @@ public class AdminUserController {
     public record CreateUserRequest(
             @NotBlank @Size(max = 120) String fullName,
             @NotBlank @Pattern(regexp = "^\\+?\\d{10,15}$", message = "Invalid Phone Number") String phone,
+            @Size(max = 80) String username,
             @Email @Size(max = 255) String email,
             String password,
             @NotNull Role role,
@@ -202,10 +255,12 @@ public class AdminUserController {
 
     public record CreateUserResponse(
             UUID userId,
+            String username,
             String fullName,
             String phone,
-            String email,
             List<Role> roles,
+            String targetPortalUrl,
+            boolean mustChangePassword,
             UUID companyId,
             String totpQrDataUrl,
             String partnerApiKey,
@@ -218,11 +273,12 @@ public class AdminUserController {
 
     public record UserSummary(
             UUID userId,
+            String username,
             String fullName,
             String phone,
-            String email,
             boolean isActive,
             boolean mfaEnabled,
+            boolean mustChangePassword,
             List<Role> roles,
             Instant createdAt
     ) {

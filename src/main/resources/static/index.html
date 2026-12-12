@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TransTrack — Phone-First Sign In &amp; Registration</title>
+  <title>TransTrack — Customer Login &amp; Portal Sign In</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
   <script>
     tailwind.config = {
@@ -99,6 +99,37 @@
       </div>
 
       <!-- Step 1: Send OTP -->
+      <!-- Staff / Business / Partner / Owner Username & Password Sign In -->
+      <form id="cred-login-form" class="hidden space-y-4" novalidate>
+        <div>
+          <h2 class="text-base font-semibold text-primary">Sign In with Username &amp; Password</h2>
+          <p class="text-xs text-slate-500 mt-0.5">For accounts created by your administrator.</p>
+        </div>
+        <div>
+          <label for="cred-username" class="block text-sm font-medium text-slate-700">Username</label>
+          <input id="cred-username" type="text" autocomplete="username" placeholder="Enter username"
+                 class="mt-1.5 block w-full rounded-xl border-slate-300 shadow-sm focus:border-primary focus:ring-primary sm:text-sm py-2.5 px-3.5">
+          <p id="cred-username-error" class="hidden mt-1.5 text-xs font-medium text-error"></p>
+        </div>
+        <div>
+          <label for="cred-password" class="block text-sm font-medium text-slate-700">Password</label>
+          <input id="cred-password" type="password" autocomplete="current-password" placeholder="••••••••"
+                 class="mt-1.5 block w-full rounded-xl border-slate-300 shadow-sm focus:border-primary focus:ring-primary sm:text-sm py-2.5 px-3.5">
+          <p id="cred-password-error" class="hidden mt-1.5 text-xs font-medium text-error"></p>
+        </div>
+        <div id="cred-totp-wrap" class="hidden">
+          <label for="cred-totp" class="block text-sm font-medium text-slate-700">Authenticator Code (6 digits)</label>
+          <input id="cred-totp" type="text" inputmode="numeric" maxlength="6" placeholder="123456"
+                 class="mt-1.5 block w-full rounded-xl border-slate-300 shadow-sm focus:border-primary focus:ring-primary sm:text-sm py-2.5 px-3.5 font-mono tracking-widest">
+          <p id="cred-totp-error" class="hidden mt-1.5 text-xs font-medium text-error"></p>
+        </div>
+        <button type="submit" id="cred-login-btn"
+                class="w-full flex justify-center items-center py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-primary hover:bg-primary-container disabled:opacity-50 transition">
+          Sign In
+        </button>
+        <p id="cred-status" class="hidden rounded-xl p-3 text-sm font-semibold" role="alert"></p>
+      </form>
+
       <form id="otp-send-form" class="space-y-5" novalidate>
         <div>
           <label for="phone" class="block text-sm font-medium text-slate-700">
@@ -250,6 +281,12 @@
       <div id="auth-complete-card" class="hidden mt-6 pt-6 border-t border-slate-200 space-y-3 text-sm text-slate-700">
         <div class="font-semibold text-base text-success" id="auth-complete-title"></div>
         <dl id="auth-complete-details" class="divide-y divide-slate-200/80 bg-slate-50 rounded-xl px-4 py-1 border border-slate-200 font-sans text-sm"></dl>
+      </div>
+
+      <div class="mt-6 pt-4 border-t border-slate-200 text-center">
+        <button type="button" id="toggle-cred-mode" class="text-xs font-semibold text-primary hover:underline">
+          Have a username? Sign in with Username &amp; Password
+        </button>
       </div>
     </div>
   </main>
@@ -480,6 +517,36 @@
       }
     });
 
+    function resolvePortalUrl(roles) {
+      const list = roles || [];
+      if (list.includes('ADMIN_SUPER') || list.includes('ADMIN_OPS')) return '/admin/dashboard.html';
+      if (list.includes('ADMIN_FINANCE')) return '/admin/finance.html';
+      if (list.includes('ADMIN_SUPPORT')) return '/admin/support.html';
+      if (list.some((r) => r.startsWith('BIZ_'))) return '/business/dashboard.html';
+      if (list.includes('PARTNER_API')) return '/partner/dashboard.html';
+      if (list.includes('OWNER')) return '/owner/dashboard.html';
+      if (list.includes('DRIVER')) return '/driver/dashboard.html';
+      return '/customer/dashboard.html';
+    }
+
+    function persistSessionAndRedirect(data, phone) {
+      const roles = data.roles || ['CUSTOMER'];
+      const sessionUser = {
+        userId: data.userId,
+        fullName: data.fullName || 'User',
+        phone: phone || phoneInput.value.trim(),
+        roles,
+        mustChangePassword: false
+      };
+      sessionStorage.setItem('transtrack_portal_token', data.accessToken);
+      sessionStorage.setItem('transtrack_portal_user', JSON.stringify(sessionUser));
+      if (roles.some((r) => r.startsWith('ADMIN_'))) {
+        sessionStorage.setItem('transtrack_admin_token', data.accessToken);
+        sessionStorage.setItem('transtrack_admin_user', JSON.stringify(sessionUser));
+      }
+      window.location.replace(resolvePortalUrl(roles));
+    }
+
     function showBanner(type, title, message = '', metaLines = []) {
       statusBanner.classList.remove('hidden', 'bg-success-container', 'text-on-surface', 'bg-error-container', 'text-error');
       if (type === 'success') {
@@ -534,9 +601,7 @@
         } else {
           showBanner(
             'error',
-            `${data.code || 'ERROR'} (${response.status})`,
-            data.message || 'Request failed.',
-            data.traceId ? [`traceId: ${data.traceId}`] : []
+            data.message || 'Request failed.'
           );
         }
       } catch (err) {
@@ -590,6 +655,10 @@
             showBanner('success', 'OTP verified successfully');
             profileForm.classList.remove('hidden');
           } else {
+            if (data.accessToken) {
+              persistSessionAndRedirect(data, phoneInput.value.trim());
+              return;
+            }
             showBanner('success', 'Signed in successfully');
             authCompleteCard.classList.remove('hidden');
             authCompleteTitle.textContent = `Welcome back, ${data.fullName}`;
@@ -608,9 +677,7 @@
           } else {
             showBanner(
               'error',
-              `${data.code || 'ERROR'} (${response.status})`,
-              data.message || 'OTP verification failed.',
-              data.traceId ? [`traceId: ${data.traceId}`] : []
+              data.message || 'OTP verification failed.'
             );
             verifyBtn.disabled = getOtpValue().length !== 6;
           }
@@ -739,6 +806,10 @@
         });
         const data = await response.json();
         if (response.ok) {
+          if (data.accessToken) {
+            persistSessionAndRedirect(data, data.phone);
+            return;
+          }
           profileForm.classList.add('hidden');
           showBanner('success', 'Registration completed successfully');
           authCompleteCard.classList.remove('hidden');
@@ -757,9 +828,7 @@
         } else {
           showBanner(
             'error',
-            `${data.code || 'ERROR'} (${response.status})`,
-            data.message || 'Registration failed.',
-            data.traceId ? [`traceId: ${data.traceId}`] : []
+            data.message || 'Registration failed.'
           );
         }
       } catch (err) {
@@ -770,5 +839,6 @@
       }
     });
   </script>
+  <script src="/portal/login-credentials.js"></script>
 </body>
 </html>

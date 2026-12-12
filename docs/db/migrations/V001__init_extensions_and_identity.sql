@@ -11,15 +11,22 @@ CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 CREATE EXTENSION IF NOT EXISTS "postgis";
 CREATE EXTENSION IF NOT EXISTS "timescaledb";
 
--- M01 Identity: Phone-first users
+-- M01 Identity: Phone-first + Admin-enrolled credential users
 CREATE TABLE users (
-    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    phone       VARCHAR(20)  NOT NULL UNIQUE,
-    email       VARCHAR(255),
-    full_name   VARCHAR(120) NOT NULL,
-    is_active   BOOLEAN      NOT NULL DEFAULT TRUE,
-    created_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+    id                   UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    phone                VARCHAR(20)  NOT NULL UNIQUE,
+    username             VARCHAR(80)  UNIQUE,
+    email                VARCHAR(255) UNIQUE,
+    password_hash        VARCHAR(255),
+    must_change_password BOOLEAN      NOT NULL DEFAULT FALSE,
+    password_changed_at  TIMESTAMPTZ,
+    totp_secret          VARCHAR(128),
+    mfa_enabled          BOOLEAN      NOT NULL DEFAULT FALSE,
+    full_name            VARCHAR(120) NOT NULL,
+    is_active            BOOLEAN      NOT NULL DEFAULT TRUE,
+    created_at           TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
+CREATE UNIQUE INDEX idx_users_username_lower ON users (LOWER(username)) WHERE username IS NOT NULL;
 
 -- M01 Identity: Multi-role assignments (CUSTOMER, OWNER, DRIVER, BIZ_*, ADMIN_*, PARTNER_API)
 CREATE TABLE user_roles (

@@ -36,7 +36,13 @@ erDiagram
     USERS {
         uuid id PK
         varchar phone UK "NOT NULL"
-        varchar email "NULLABLE"
+        varchar username UK "NULLABLE (Enrolled Staff/B2B/Owner)"
+        varchar email UK "NULLABLE"
+        varchar password_hash "NULLABLE (BCrypt)"
+        boolean must_change_password "TRUE when Admin-created"
+        timestamptz password_changed_at "NULLABLE"
+        varchar totp_secret "NULLABLE"
+        boolean mfa_enabled "DEFAULT FALSE"
         varchar full_name
         boolean is_active
         timestamptz created_at
@@ -230,14 +236,20 @@ CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 CREATE EXTENSION IF NOT EXISTS "postgis";
 CREATE EXTENSION IF NOT EXISTS "timescaledb";
 
--- M01 Identity: Phone-first users & multi-role assignments
+-- M01 Identity: Phone-first + Admin-enrolled credential users & multi-role assignments
 CREATE TABLE users (
-    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    phone       VARCHAR(20)  NOT NULL UNIQUE,
-    email       VARCHAR(255),
-    full_name   VARCHAR(120) NOT NULL,
-    is_active   BOOLEAN      NOT NULL DEFAULT TRUE,
-    created_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+    id                   UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    phone                VARCHAR(20)  NOT NULL UNIQUE,
+    username             VARCHAR(80)  UNIQUE,
+    email                VARCHAR(255) UNIQUE,
+    password_hash        VARCHAR(255),
+    must_change_password BOOLEAN      NOT NULL DEFAULT FALSE,
+    password_changed_at  TIMESTAMPTZ,
+    totp_secret          VARCHAR(128),
+    mfa_enabled          BOOLEAN      NOT NULL DEFAULT FALSE,
+    full_name            VARCHAR(120) NOT NULL,
+    is_active            BOOLEAN      NOT NULL DEFAULT TRUE,
+    created_at           TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE user_roles (
@@ -655,7 +667,9 @@ stateDiagram-v2
 | Module | Method & Path | Roles | Purpose & Key Status Codes |
 | :--- | :--- | :--- | :--- |
 | **M01** | `POST /api/v1/auth/otp/send` | Public | Send OTP to `phone` (`REGISTER` / `LOGIN`). `200`, `429` |
-| **M01** | `POST /api/v1/auth/register` | Public | Complete phone-first registration + assign `user_roles`. `201`, `409` |
+| **M01** | `POST /api/v1/auth/register` | Public | Complete phone-first Customer registration + assign `CUSTOMER` in `user_roles`. `201`, `409` |
+| **M01** | `POST /api/v1/auth/login/credentials` | Public | Unified Username & Password login on Customer Login (`/`) for Admin-enrolled users -> verifies DB credentials (+ TOTP if `mfa_enabled`), resolves `user_roles`, and returns `{ accessToken, roles, redirectUrl, mustChangePassword }` for instant HTML portal navigation. `200`, `401`, `403` |
+| **M01** | `POST /api/v1/auth/password/change` | Authenticated | Self-service Change Password (`currentPassword` -> BCrypt `newPassword`); clears `must_change_password = FALSE` and stamps `password_changed_at = NOW()`. `200`, `400`, `401` |
 | **M04** | `POST /api/v1/vehicles` | `OWNER` | Register vehicle (`home_base_point`, capacity). `201`, `409` |
 | **M04** | `POST /api/v1/drivers` | `OWNER` | Invite driver by `phone` & create `vehicle_driver_links`. `201`, `409` |
 | **M06** | `POST /api/v1/listings` | `OWNER` | Publish `REGULAR` or `RETURN_LOAD` listing (`FTL`/`PTL`). `201`, `422` |

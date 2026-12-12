@@ -132,6 +132,7 @@ public class AuthController {
                 result.email(),
                 result.fullName(),
                 result.roles(),
+                result.mustChangePassword(),
                 result.accessToken(),
                 result.serverTime()
         ));
