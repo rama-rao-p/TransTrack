@@ -32,9 +32,9 @@
     </header>
 
     <div class="kpi-strip">
+      <div class="kpi-card"><div class="kpi-label">Available Vehicles</div><div class="kpi-val" id="kpi-avail">0</div></div>
       <div class="kpi-card"><div class="kpi-label">Active Bookings</div><div class="kpi-val">0</div></div>
       <div class="kpi-card"><div class="kpi-label">In Transit</div><div class="kpi-val">0</div></div>
-      <div class="kpi-card"><div class="kpi-label">Counter-Offers</div><div class="kpi-val">0</div></div>
       <div class="kpi-card"><div class="kpi-label">Delivered</div><div class="kpi-val">0</div></div>
     </div>
 
@@ -42,12 +42,19 @@
       <div id="tab-search" class="tab-panel">
         <div class="card">
           <div class="card-head"><h3>Search Available Vehicles (FTL &amp; PTL)</h3></div>
-          <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">
-            Find verified vehicles near your pickup location, request a quote, and receive an owner decision.
-          </p>
+          <form id="search-form" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+            <select id="f-load" style="padding:7px 10px;border:1px solid var(--border);border-radius:8px;font-size:12px;">
+              <option value="">All Load Types</option>
+              <option value="FTL">FTL (Full Truckload)</option>
+              <option value="PTL">PTL (Part Truckload)</option>
+            </select>
+            <input id="f-city" type="text" placeholder="Filter by city..." style="padding:7px 10px;border:1px solid var(--border);border-radius:8px;font-size:12px;">
+            <input id="f-cap" type="number" placeholder="Min capacity (kg)" style="padding:7px 10px;border:1px solid var(--border);border-radius:8px;font-size:12px;width:150px;">
+            <button type="submit" class="btn">Search</button>
+          </form>
           <table>
-            <thead><tr><th>Vehicle Type</th><th>Load Mode</th><th>Capacity</th><th>Route / City</th><th>Est. Fare</th></tr></thead>
-            <tbody><tr><td colspan="5" style="color:var(--muted);">Search results will appear here once vehicles are listed.</td></tr></tbody>
+            <thead><tr><th>Vehicle</th><th>Load Mode</th><th>Capacity</th><th>Location</th><th>Freight Rate</th></tr></thead>
+            <tbody id="listings-body"><tr><td colspan="5" style="color:var(--muted);">Loading available vehicles...</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -82,6 +89,41 @@
   </main>
 
   <script src="/portal/portal.js"></script>
-  <script>window.TTPortal.init({ allowedRoles: ['CUSTOMER', 'ADMIN_SUPER'] });</script>
+  <script>
+    const portal = window.TTPortal.init({ allowedRoles: ['CUSTOMER', 'ADMIN_SUPER'] });
+    if (portal) {
+      async function runSearch() {
+        const params = new URLSearchParams();
+        const load = document.getElementById('f-load').value;
+        const city = document.getElementById('f-city').value.trim();
+        const cap = document.getElementById('f-cap').value.trim();
+        if (load) params.set('loadType', load);
+        if (city) params.set('city', city);
+        if (cap) params.set('minCapacityKg', cap);
+        const list = await portal.api(`/api/v1/listings/search?${params.toString()}`).catch(() => []);
+        document.getElementById('kpi-avail').textContent = list.length;
+        const tbody = document.getElementById('listings-body');
+        if (!list.length) {
+          tbody.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">No available vehicles match your filter right now.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = list.map((l) => `
+          <tr>
+            <td><strong>${l.categoryCode}</strong> (${l.maskedRegistrationNo})</td>
+            <td><span class="pill pill-green">${l.loadType}</span></td>
+            <td>${l.capacityKg} kg / ${l.capacityM3} m&sup3;</td>
+            <td>${l.availableLocation}</td>
+            <td>&#8377;${l.priceAmount} (${l.priceModel})</td>
+          </tr>
+        `).join('');
+      }
+
+      document.getElementById('search-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        runSearch();
+      });
+      runSearch();
+    }
+  </script>
 </body>
 </html>
